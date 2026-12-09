@@ -1,0 +1,6 @@
+{
+  "name": "PatentLedger",
+  "description": "Patent portfolio intelligence tool that discovers related filings by the same person or organization, evaluates technological coherence, and plots submissions chronologically.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
