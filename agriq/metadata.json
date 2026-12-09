@@ -1,0 +1,6 @@
+{
+  "name": "SpaceQ",
+  "description": "Rocket science and aerospace propulsion patent discovery, academic journal tracking, Going Dark OSINT radar, interactive Three.js 3D blueprint annotation, and Defense/OSINT intelligence brief platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,129 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBoundedStringList(arr, maxLen, itemMaxChars) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= itemMaxChars));
+    }
+
+    function isValidDossier(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'patentNumber', 'sourceType', 'baselineEquipment',
+          'abstract', 'sourceUrls', 'blueprintArchetype', 'blueprintSummary',
+          'blueprintData', 'strategicData', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'patentNumber', 'sourceType', 'baselineEquipment',
+          'abstract', 'sourceUrls', 'blueprintArchetype', 'blueprintSummary',
+          'blueprintData', 'strategicData', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.patentNumber is string && data.patentNumber.size() >= 1 && data.patentNumber.size() <= 80
+        && data.sourceType is string && data.sourceType in ['patent', 'journal', 'uploaded']
+        && data.baselineEquipment is string && data.baselineEquipment.size() >= 1 && data.baselineEquipment.size() <= 120
+        && data.abstract is string && data.abstract.size() >= 1 && data.abstract.size() <= 4000
+        && isBoundedStringList(data.sourceUrls, 8, 500)
+        && data.blueprintArchetype is string && data.blueprintArchetype.size() >= 1 && data.blueprintArchetype.size() <= 60
+        && data.blueprintSummary is string && data.blueprintSummary.size() >= 1 && data.blueprintSummary.size() <= 1000
+        && data.blueprintData is map && data.blueprintData.keys().size() <= 20
+        && data.strategicData is map && data.strategicData.keys().size() <= 20
+        && data.status is string && data.status in ['active', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSearchGuide(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'equipmentType', 'focusAreas',
+          'minYear', 'includePatents', 'includeAcademicJournals', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'equipmentType', 'focusAreas',
+          'minYear', 'includePatents', 'includeAcademicJournals', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.equipmentType is string && data.equipmentType.size() >= 1 && data.equipmentType.size() <= 120
+        && isBoundedStringList(data.focusAreas, 8, 80)
+        && data.minYear is int && data.minYear >= 1990 && data.minYear <= 2035
+        && data.includePatents is bool
+        && data.includeAcademicJournals is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /dossiers/{dossierId} {
+      allow get: if isSignedIn() && isValidId(dossierId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isEmailVerified()
+        && isValidId(dossierId)
+        && isValidDossier(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(dossierId)
+        && isValidDossier(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'archived'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'abstract', 'blueprintData', 'strategicData', 'updatedAt'])
+          || (incoming().status == 'archived' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isEmailVerified() && isValidId(dossierId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /guides/{guideId} {
+      allow get: if isSignedIn() && isValidId(guideId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isEmailVerified()
+        && isValidId(guideId)
+        && isValidSearchGuide(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(guideId)
+        && isValidSearchGuide(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'equipmentType', 'focusAreas', 'minYear',
+          'includePatents', 'includeAcademicJournals', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(guideId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

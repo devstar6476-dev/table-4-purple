@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "PatentDossier": {
+      "title": "PatentDossier",
+      "description": "Saved patent or academic journal breakthrough analysis, 3D blueprint assembly specification, and comparative geopolitical risk dossier for agricultural equipment.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the researcher who saved the dossier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable title of the patented technology or research paper.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "patentNumber": {
+          "type": "string",
+          "description": "Patent publication identifier or academic DOI reference.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sourceType": {
+          "type": "string",
+          "description": "Origin classification of the innovation record.",
+          "enum": ["patent", "journal", "uploaded"]
+        },
+        "baselineEquipment": {
+          "type": "string",
+          "description": "Baseline agricultural machine benchmarked against.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "abstract": {
+          "type": "string",
+          "description": "Technical abstract and mechanism summary.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Verified grounding or reference URLs (bounded up to 8)."
+        },
+        "blueprintArchetype": {
+          "type": "string",
+          "description": "3D mechanical chassis archetype identifier.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "blueprintSummary": {
+          "type": "string",
+          "description": "Short engineering summary of the 3D annotated assembly.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "blueprintData": {
+          "type": "object",
+          "description": "Native Map containing parametric 3D sub-parts and claim-anchored 3D annotations."
+        },
+        "strategicData": {
+          "type": "object",
+          "description": "Native Map containing baseline comparison, benefits, cons, acquisition obstructions, competitor threats, and geopolitical risks."
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the dossier.",
+          "enum": ["active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when dossier was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when dossier was last modified."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "patentNumber",
+        "sourceType",
+        "baselineEquipment",
+        "abstract",
+        "sourceUrls",
+        "blueprintArchetype",
+        "blueprintSummary",
+        "blueprintData",
+        "strategicData",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SearchGuide": {
+      "title": "SearchGuide",
+      "description": "Saved agricultural equipment search guide profile controlling patent and journal discovery criteria.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the guide creator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Name of the search guide preset.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "equipmentType": {
+          "type": "string",
+          "description": "Target agricultural equipment type.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "focusAreas": {
+          "type": "array",
+          "description": "Engineering optimization priorities (bounded up to 8)."
+        },
+        "minYear": {
+          "type": "integer",
+          "description": "Earliest publication year to include in discovery."
+        },
+        "includePatents": {
+          "type": "boolean",
+          "description": "Whether patent databases are included."
+        },
+        "includeAcademicJournals": {
+          "type": "boolean",
+          "description": "Whether academic engineering journals are included."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when guide was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when guide was updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "equipmentType",
+        "focusAreas",
+        "minYear",
+        "includePatents",
+        "includeAcademicJournals",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/dossiers/{dossierId}": {
+      "schema": { "$ref": "#/entities/PatentDossier" },
+      "description": "User-owned saved patent and academic research dossiers with 3D blueprint and geopolitical risk data."
+    },
+    "/guides/{guideId}": {
+      "schema": { "$ref": "#/entities/SearchGuide" },
+      "description": "User-owned agricultural equipment search guide configurations."
+    }
+  }
+}
