@@ -1,0 +1,6 @@
+{
+  "name": "Team 4 Purple — Unified Patent & R&D Suite",
+  "description": "Unified workspace combining Safety Pattern Explorer (4-pool discovery, Daily Watch, 3D CAD cutaway studio, Equation Explorer, PPTX export) and CymruAgri / AgriScope R&D (3D blueprint annotation, NASA TRL grading, PDF viewer, strategic matrix).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

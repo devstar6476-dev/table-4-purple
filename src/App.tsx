@@ -1,0 +1,157 @@
+import React, { useEffect, useState } from 'react';
+import { Compass, Layers, ShieldCheck } from 'lucide-react';
+import SafetyApp from './workspaces/safety/SafetyApp';
+import { ErrorBoundary as SafetyErrorBoundary } from './workspaces/safety/components/ErrorBoundary';
+import AgriqApp from './workspaces/agriq/AgriqApp';
+import { ErrorBoundary as AgriqErrorBoundary } from './workspaces/agriq/components/ErrorBoundary';
+
+export type WorkspaceId = 'safety' | 'agriq';
+
+const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v1';
+
+const WORKSPACES: {
+  id: WorkspaceId;
+  label: string;
+  subtitle: string;
+  title: string;
+}[] = [
+  {
+    id: 'safety',
+    label: 'Safety Pattern Explorer',
+    subtitle: '4-Pool Discovery · Daily Watch · 3D CAD · PPTX',
+    title: 'Safety Pattern Explorer — Team 4 Purple',
+  },
+  {
+    id: 'agriq',
+    label: 'AgriScope R&D (CymruAgri)',
+    subtitle: '3D Blueprints · NASA TRL · PDF Patents · Strategy',
+    title: 'AgriScope R&D (CymruAgri) — Team 4 Purple',
+  },
+];
+
+function getInitialWorkspace(): WorkspaceId {
+  if (typeof window === 'undefined') return 'safety';
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get('workspace');
+  if (fromQuery === 'safety' || fromQuery === 'agriq') {
+    return fromQuery;
+  }
+  const stored = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+  if (stored === 'safety' || stored === 'agriq') {
+    return stored;
+  }
+  return 'safety';
+}
+
+export default function App() {
+  const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceId>(getInitialWorkspace);
+  const [mountedWorkspaces, setMountedWorkspaces] = useState<Record<WorkspaceId, boolean>>(() => {
+    const initial = getInitialWorkspace();
+    return {
+      safety: initial === 'safety',
+      agriq: initial === 'agriq',
+    };
+  });
+
+  useEffect(() => {
+    setMountedWorkspaces((prev) =>
+      prev[activeWorkspace] ? prev : { ...prev, [activeWorkspace]: true },
+    );
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, activeWorkspace);
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('workspace', activeWorkspace);
+    window.history.replaceState({}, '', url.toString());
+
+    const meta = WORKSPACES.find((w) => w.id === activeWorkspace);
+    if (meta) {
+      document.title = meta.title;
+    }
+  }, [activeWorkspace]);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Unified Top-Level Workspace Switcher Bar (h-11 / 44px) */}
+      <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6">
+        <div className="max-w-[1440px] h-full mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-tight">
+              <Layers className="w-3.5 h-3.5 text-purple-300" />
+              <span>Team 4 · Purple</span>
+            </span>
+            <span className="hidden lg:inline text-xs text-slate-400">
+              Unified Patent &amp; R&amp;D Suite
+            </span>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Select application workspace"
+            className="flex items-center gap-1 bg-slate-800/90 p-1 rounded-lg border border-slate-700/80 overflow-x-auto"
+          >
+            {WORKSPACES.map((ws) => {
+              const isActive = activeWorkspace === ws.id;
+              const Icon = ws.id === 'safety' ? ShieldCheck : Compass;
+              return (
+                <button
+                  key={ws.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveWorkspace(ws.id)}
+                  title={`${ws.label} — ${ws.subtitle}`}
+                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{ws.label}</span>
+                  <span
+                    className={`hidden xl:inline text-[11px] ${
+                      isActive ? 'text-blue-100' : 'text-slate-400'
+                    }`}
+                  >
+                    · {ws.subtitle}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center text-[11px] text-slate-400 shrink-0">
+            <span>State preserved across tabs</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Workspace Containers */}
+      <div className="flex-1 flex flex-col">
+        {mountedWorkspaces.safety && (
+          <div
+            className={
+              activeWorkspace === 'safety' ? 'workspace-safety block flex-1' : 'hidden'
+            }
+          >
+            <SafetyErrorBoundary>
+              <SafetyApp />
+            </SafetyErrorBoundary>
+          </div>
+        )}
+
+        {mountedWorkspaces.agriq && (
+          <div
+            className={
+              activeWorkspace === 'agriq' ? 'workspace-agriq block flex-1' : 'hidden'
+            }
+          >
+            <AgriqErrorBoundary>
+              <AgriqApp />
+            </AgriqErrorBoundary>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
