@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, ExternalLink, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Compass, ExternalLink, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
+import { dispatchWorkspaceHandoff } from "../../../lib/workspaceBridge";
 import { formatSubmissionDate, getStatusColor } from "../lib/format";
 import type { ActiveEntityFilter } from "../lib/extractEntities";
 import {
@@ -354,6 +355,45 @@ export function PatentRegistryTable({
                             <ExternalLink className="w-2.5 h-2.5" aria-hidden="true" />
                           </a>
                         )}
+                        <div className="mt-0.5 inline-flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dispatchWorkspaceHandoff({
+                                sourceWorkspace: "patentledger",
+                                targetWorkspace: "safety",
+                                patentId: patent.patentId,
+                                organisationName: patent.assignee,
+                                title: patent.title,
+                              });
+                            }}
+                            title={`Inspect ${patent.patentId} in Safety 3D CAD Studio`}
+                            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-600 hover:text-blue-700 cursor-pointer"
+                          >
+                            <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                            <span>3D CAD</span>
+                          </button>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dispatchWorkspaceHandoff({
+                                sourceWorkspace: "patentledger",
+                                targetWorkspace: "agriq",
+                                patentId: patent.patentId,
+                                organisationName: patent.assignee,
+                                title: patent.title,
+                              });
+                            }}
+                            title={`Audit ${patent.patentId} NASA TRL & PDF in AgriScope`}
+                            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-600 hover:text-purple-700 cursor-pointer"
+                          >
+                            <Compass className="w-3 h-3" aria-hidden="true" />
+                            <span>TRL</span>
+                          </button>
+                        </div>
                       </div>
                     </td>
                   </tr>

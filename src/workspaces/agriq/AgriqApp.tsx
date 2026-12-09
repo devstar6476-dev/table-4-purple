@@ -36,6 +36,12 @@ import {
   SavedPatentEntry,
   SearchGuideConfig,
 } from './types.ts';
+import {
+  consumePendingWorkspaceHandoff,
+  looksLikePatentId,
+  subscribeWorkspaceHandoff,
+  type WorkspaceHandoffPayload,
+} from '../../lib/workspaceBridge';
 
 type WorkspaceTab = 'discovery' | 'patent' | 'blueprint' | 'strategic' | 'saved';
 
@@ -468,6 +474,24 @@ function WorkspaceApp() {
       setIsLookingUpPatent(false);
     }
   };
+
+  const lookupPatentRef = useRef(handleLookupPatentByNumber);
+  lookupPatentRef.current = handleLookupPatentByNumber;
+
+  useEffect(() => {
+    const applyHandoff = (payload: WorkspaceHandoffPayload) => {
+      if (payload.targetWorkspace !== 'agriq') return;
+      if (payload.patentId && looksLikePatentId(payload.patentId)) {
+        setActiveTab('patent');
+        void lookupPatentRef.current(payload.patentId);
+      }
+    };
+    const pending = consumePendingWorkspaceHandoff('agriq');
+    if (pending) {
+      applyHandoff(pending);
+    }
+    return subscribeWorkspaceHandoff(applyHandoff);
+  }, []);
 
   const handleSubmitNewAudit = async (input: {
     title: string;

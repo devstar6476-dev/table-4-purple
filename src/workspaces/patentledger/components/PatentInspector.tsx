@@ -1,4 +1,5 @@
-import { ExternalLink, ShieldCheck, X } from "lucide-react";
+import { Compass, ExternalLink, ShieldCheck, X } from "lucide-react";
+import { dispatchWorkspaceHandoff } from "../../../lib/workspaceBridge";
 import { formatSubmissionDate, getStatusColor } from "../lib/format";
 import {
   buildPatentOfficeLinks,
@@ -163,9 +164,51 @@ export function PatentInspector({
         </div>
       )}
 
+      <div className="mt-4 pt-4 border-t border-slate-200 space-y-2 no-print">
+        <p className="text-xs font-medium text-slate-600">
+          Deep Inspection in Connected Workspaces
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              dispatchWorkspaceHandoff({
+                sourceWorkspace: "patentledger",
+                targetWorkspace: "safety",
+                patentId: patent.patentId,
+                organisationName: patent.assignee,
+                title: patent.title,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap"
+            title={`Open ${patent.patentId} in Safety Pattern Explorer (Original Drawings + 3D CAD Cutaway)`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-300" aria-hidden="true" />
+            <span>3D CAD &amp; Drawings</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              dispatchWorkspaceHandoff({
+                sourceWorkspace: "patentledger",
+                targetWorkspace: "agriq",
+                patentId: patent.patentId,
+                organisationName: patent.assignee,
+                title: patent.title,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-purple-50 text-purple-900 border border-purple-200 hover:bg-purple-100 transition-colors cursor-pointer whitespace-nowrap"
+            title={`Audit ${patent.patentId} in AgriScope R&D (NASA TRL 1–9 + PDF Spec + 3D Blueprint)`}
+          >
+            <Compass className="w-3.5 h-3.5 text-purple-700" aria-hidden="true" />
+            <span>NASA TRL &amp; PDF Spec</span>
+          </button>
+        </div>
+      </div>
+
       <div className="mt-4 pt-4 border-t border-slate-200 space-y-2">
         <p className="text-xs font-medium text-slate-600">
-          Official Patent Office & Public Registry Records
+          Official Patent Office &amp; Public Registry Records
         </p>
         <div className="flex flex-wrap gap-2">
           {officeLinks.map((link) => (

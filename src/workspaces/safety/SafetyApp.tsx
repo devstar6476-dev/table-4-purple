@@ -5,7 +5,9 @@ import {
   ArrowRight,
   BookmarkCheck,
   CheckCircle2,
+  Compass,
   ExternalLink,
+  FileSearch,
   FileSpreadsheet,
   FileText,
   FolderOpen,
@@ -17,6 +19,13 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
+import {
+  consumePendingWorkspaceHandoff,
+  dispatchWorkspaceHandoff,
+  looksLikePatentId,
+  subscribeWorkspaceHandoff,
+  type WorkspaceHandoffPayload,
+} from '../../lib/workspaceBridge';
 import { TopBar, type AppView } from './components/TopBar';
 import { OriginalPatentDiagramViewer } from './components/OriginalPatentDiagramViewer';
 import { Pattern3DViewer, type Pattern3DHandle } from './components/Pattern3DViewer';
@@ -521,6 +530,29 @@ export default function App() {
       setIsDiscovering(false);
     }
   };
+
+  const directLookupRef = useRef(handleDirectPatentLookup);
+  directLookupRef.current = handleDirectPatentLookup;
+  const discoverRef = useRef(handleDiscover);
+  discoverRef.current = handleDiscover;
+
+  useEffect(() => {
+    const applyHandoff = (payload: WorkspaceHandoffPayload) => {
+      if (payload.targetWorkspace !== 'safety') return;
+      if (payload.patentId && looksLikePatentId(payload.patentId)) {
+        setQuery(payload.patentId);
+        void directLookupRef.current(payload.patentId, true);
+      } else if (payload.title) {
+        setQuery(payload.title);
+        void discoverRef.current(payload.title);
+      }
+    };
+    const pending = consumePendingWorkspaceHandoff('safety');
+    if (pending) {
+      applyHandoff(pending);
+    }
+    return subscribeWorkspaceHandoff(applyHandoff);
+  }, []);
 
   const handleLoadMoreDiscover = async () => {
     if (isDiscovering || isLoadingMoreDiscover || candidates.length === 0) return;
@@ -1906,28 +1938,48 @@ export default function App() {
                                   </div>
                                 </div>
 
-                                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                   <span className="font-mono text-[11px] text-slate-400">
                                     {cand.citations?.length || 0} public sources
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleAnalyzeCandidate(cand)}
-                                    disabled={Boolean(analyzingId)}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                                  >
-                                    {isAnalyzingThis ? (
-                                      <>
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        <span>Loading Patent &amp; 3D...</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <span>Analyze &amp; Render 3D</span>
-                                        <ArrowRight className="h-3.5 w-3.5" />
-                                      </>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {cand.verifiedPatentIds && cand.verifiedPatentIds.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          dispatchWorkspaceHandoff({
+                                            sourceWorkspace: 'safety',
+                                            targetWorkspace: 'patentledger',
+                                            patentId: cand.verifiedPatentIds![0],
+                                            title: cand.plainTitle,
+                                          })
+                                        }
+                                        title={`Trace ${cand.verifiedPatentIds[0]} portfolio in PatentLedger`}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-colors cursor-pointer whitespace-nowrap"
+                                      >
+                                        <FileSearch className="h-3.5 w-3.5 text-blue-600" />
+                                        <span>Trace Portfolio</span>
+                                      </button>
                                     )}
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleAnalyzeCandidate(cand)}
+                                      disabled={Boolean(analyzingId)}
+                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                    >
+                                      {isAnalyzingThis ? (
+                                        <>
+                                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                          <span>Loading Patent &amp; 3D...</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <span>Analyze &amp; Render 3D</span>
+                                          <ArrowRight className="h-3.5 w-3.5" />
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                             );
@@ -2011,6 +2063,43 @@ export default function App() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        {activeDossier.verifiedPatentIds &&
+                          activeDossier.verifiedPatentIds.length > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  dispatchWorkspaceHandoff({
+                                    sourceWorkspace: 'safety',
+                                    targetWorkspace: 'patentledger',
+                                    patentId: activeDossier.verifiedPatentIds![0],
+                                    title: activeDossier.plainTitle,
+                                  })
+                                }
+                                title={`Trace ${activeDossier.verifiedPatentIds[0]} assignee & inventor portfolio in PatentLedger`}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-blue-800 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 cursor-pointer whitespace-nowrap"
+                              >
+                                <FileSearch className="h-3.5 w-3.5 text-blue-700" />
+                                <span>Trace Portfolio</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  dispatchWorkspaceHandoff({
+                                    sourceWorkspace: 'safety',
+                                    targetWorkspace: 'agriq',
+                                    patentId: activeDossier.verifiedPatentIds![0],
+                                    title: activeDossier.plainTitle,
+                                  })
+                                }
+                                title={`Audit ${activeDossier.verifiedPatentIds[0]} NASA TRL & PDF in AgriScope`}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-purple-900 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 cursor-pointer whitespace-nowrap"
+                              >
+                                <Compass className="h-3.5 w-3.5 text-purple-700" />
+                                <span>NASA TRL &amp; PDF</span>
+                              </button>
+                            </>
+                          )}
                         <button
                           type="button"
                           onClick={() => void handleSaveDossier()}

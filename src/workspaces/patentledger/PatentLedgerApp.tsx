@@ -25,6 +25,12 @@ import {
   getOfficeInfoForPatent,
   JURISDICTION_FILTER_OPTIONS,
 } from "./lib/patentOffices";
+import {
+  consumePendingWorkspaceHandoff,
+  looksLikePatentId,
+  subscribeWorkspaceHandoff,
+  type WorkspaceHandoffPayload,
+} from "../../lib/workspaceBridge";
 import type {
   JurisdictionFilter,
   PatentPortfolioAnalysis,
@@ -184,6 +190,39 @@ export default function PatentLedgerApp() {
     e.preventDefault();
     runAnalysis(patentInput, queryMode, scope, jurisdictionFilter);
   };
+
+  const runAnalysisRef = useRef(runAnalysis);
+  runAnalysisRef.current = runAnalysis;
+
+  useEffect(() => {
+    const applyHandoff = (payload: WorkspaceHandoffPayload) => {
+      if (payload.targetWorkspace !== "patentledger") return;
+      if (payload.patentId && looksLikePatentId(payload.patentId)) {
+        setQueryMode("patent");
+        setJurisdictionFilter("ALL");
+        setPatentInput(payload.patentId);
+        void runAnalysisRef.current(payload.patentId, "patent", "both", "ALL");
+      } else if (payload.organisationName && payload.organisationName.trim().length >= 2) {
+        const org = payload.organisationName.trim();
+        setQueryMode("organisation");
+        setJurisdictionFilter("ALL");
+        setPatentInput(org);
+        void runAnalysisRef.current(org, "organisation", "both", "ALL");
+      } else if (payload.inventorName && payload.inventorName.trim().length >= 2) {
+        const inv = payload.inventorName.trim();
+        setQueryMode("inventor");
+        setJurisdictionFilter("ALL");
+        setPatentInput(inv);
+        void runAnalysisRef.current(inv, "inventor", "both", "ALL");
+      }
+    };
+
+    const pending = consumePendingWorkspaceHandoff("patentledger");
+    if (pending) {
+      applyHandoff(pending);
+    }
+    return subscribeWorkspaceHandoff(applyHandoff);
+  }, []);
 
   const handleNewLookup = () => {
     inputRef.current?.focus();

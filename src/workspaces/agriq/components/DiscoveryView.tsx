@@ -21,6 +21,7 @@ import { getNasaTrlDefinition } from '../data/nasaTrl.ts';
 import { normalizePatentKey } from '../services/patentHistoryStore.ts';
 import { DiscoveryCandidate, SearchGuideConfig, TrlAssessment } from '../types.ts';
 import { TrlMeter } from './TrlMeter.tsx';
+import { dispatchWorkspaceHandoff, looksLikePatentId } from '../../../lib/workspaceBridge';
 
 export interface DeviceTrlState extends TrlAssessment {
   equipmentName: string;
@@ -562,6 +563,30 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          dispatchWorkspaceHandoff({
+                            sourceWorkspace: 'agriq',
+                            targetWorkspace: 'patentledger',
+                            patentId: looksLikePatentId(item.identifier)
+                              ? item.identifier
+                              : undefined,
+                            organisationName: item.assigneeOrInstitution,
+                            title: item.title,
+                          })
+                        }
+                        title={
+                          looksLikePatentId(item.identifier)
+                            ? `Trace ${item.identifier} portfolio across national patent offices in PatentLedger`
+                            : `Trace ${item.assigneeOrInstitution} patent portfolio in PatentLedger`
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-medium text-blue-800 transition-colors hover:bg-blue-100 whitespace-nowrap cursor-pointer"
+                      >
+                        <FileSearch className="h-3.5 w-3.5 text-blue-700" />
+                        Trace Portfolio
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => onToggleBookmarkCandidate(item)}

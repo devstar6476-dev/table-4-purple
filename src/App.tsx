@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, FileSearch, Layers, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Compass, FileSearch, Layers, ShieldCheck } from 'lucide-react';
 import SafetyApp from './workspaces/safety/SafetyApp';
 import { ErrorBoundary as SafetyErrorBoundary } from './workspaces/safety/components/ErrorBoundary';
 import AgriqApp from './workspaces/agriq/AgriqApp';
 import { ErrorBoundary as AgriqErrorBoundary } from './workspaces/agriq/components/ErrorBoundary';
 import PatentLedgerApp from './workspaces/patentledger/PatentLedgerApp';
 import { ErrorBoundary as PatentLedgerErrorBoundary } from './workspaces/patentledger/components/ErrorBoundary';
+import {
+  subscribeWorkspaceHandoff,
+  type UnifiedWorkspaceId,
+} from './lib/workspaceBridge';
 
-export type WorkspaceId = 'safety' | 'agriq' | 'patentledger';
+export type WorkspaceId = UnifiedWorkspaceId;
 
 const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v1';
 
@@ -57,6 +61,7 @@ function getInitialWorkspace(): WorkspaceId {
 
 export default function App() {
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceId>(getInitialWorkspace);
+  const [handoffBanner, setHandoffBanner] = useState<string | null>(null);
   const [mountedWorkspaces, setMountedWorkspaces] = useState<Record<WorkspaceId, boolean>>(() => {
     const initial = getInitialWorkspace();
     return {
@@ -81,6 +86,27 @@ export default function App() {
       document.title = meta.title;
     }
   }, [activeWorkspace]);
+
+  useEffect(() => {
+    return subscribeWorkspaceHandoff((payload) => {
+      setMountedWorkspaces((prev) => ({ ...prev, [payload.targetWorkspace]: true }));
+      setActiveWorkspace(payload.targetWorkspace);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const subject =
+        payload.patentId || payload.organisationName || payload.inventorName || 'Patent';
+      const targetLabel =
+        WORKSPACES.find((w) => w.id === payload.targetWorkspace)?.label ??
+        payload.targetWorkspace;
+      setHandoffBanner(`${subject} → ${targetLabel}`);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!handoffBanner) return;
+    const timer = window.setTimeout(() => setHandoffBanner(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [handoffBanner]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -139,7 +165,14 @@ export default function App() {
           </div>
 
           <div className="hidden sm:flex items-center text-[11px] text-slate-400 shrink-0">
-            <span>State preserved across tabs</span>
+            {handoffBanner ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 font-medium">
+                <ArrowRight className="w-3 h-3" />
+                <span>{handoffBanner}</span>
+              </span>
+            ) : (
+              <span>Connected 3-workspace pipeline</span>
+            )}
           </div>
         </div>
       </div>

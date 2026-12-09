@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  FileSearch,
   FileText,
   ImagePlus,
   Loader2,
@@ -18,6 +19,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { dispatchWorkspaceHandoff, looksLikePatentId } from '../../../lib/workspaceBridge';
 import { getNasaTrlDefinition, parseTrlFromText } from '../data/nasaTrl.ts';
 import { PatentDossier, PatentFigureItem } from '../types.ts';
 import { CanvasPdfViewer } from './CanvasPdfViewer.tsx';
@@ -290,6 +292,44 @@ export const PatentBriefView: React.FC<PatentBriefViewProps> = ({
               </>
             )}
           </button>
+
+          {looksLikePatentId(dossier.patentNumber) && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  dispatchWorkspaceHandoff({
+                    sourceWorkspace: 'agriq',
+                    targetWorkspace: 'patentledger',
+                    patentId: dossier.patentNumber,
+                    title: dossier.title,
+                  })
+                }
+                title={`Trace ${dossier.patentNumber} across national patent offices in PatentLedger`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800 hover:bg-blue-100 whitespace-nowrap cursor-pointer"
+              >
+                <FileSearch className="h-3.5 w-3.5 text-blue-700" />
+                Trace Portfolio
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  dispatchWorkspaceHandoff({
+                    sourceWorkspace: 'agriq',
+                    targetWorkspace: 'safety',
+                    patentId: dossier.patentNumber,
+                    title: dossier.title,
+                  })
+                }
+                title={`Open ${dossier.patentNumber} in Safety 3D CAD Cutaway Studio`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
+                3D CAD Cutaway
+              </button>
+            </>
+          )}
 
           <button
             type="button"
