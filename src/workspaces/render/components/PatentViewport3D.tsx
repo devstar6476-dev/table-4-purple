@@ -20,6 +20,7 @@ export interface PatentViewport3DHandle {
 }
 
 export interface PatentViewport3DProps {
+  isActive?: boolean;
   assembly: PatentAssemblyModel;
   viewMode: RenderViewMode;
   xrayOpacity: number;
@@ -70,6 +71,7 @@ function detectSoftwareWebGL(): boolean {
 const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProps>(
   function PatentViewport3D(
     {
+      isActive = true,
       assembly,
       viewMode,
       xrayOpacity,
@@ -137,6 +139,7 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
       renderer = new THREE.WebGLRenderer({
         antialias: !isSoftwareGl,
         powerPreference: 'high-performance',
+        preserveDrawingBuffer: true,
       });
     } catch {
       setWebglError('WebGL is unavailable in this browser environment.');
@@ -257,27 +260,7 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
     let disposed = false;
 
     const afterDraw = (cb: () => void) => {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      if (!gl || typeof gl.fenceSync !== 'function') {
-        frameId = window.setTimeout(cb, 80);
-        return;
-      }
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      const poll = () => {
-        if (disposed) {
-          if (sync) gl.deleteSync(sync);
-          return;
-        }
-        const status = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
-        if (status === gl.UNSIGNALED) {
-          frameId = window.setTimeout(poll, 5);
-        } else {
-          if (sync) gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
-        }
-      };
-      frameId = window.setTimeout(poll, 5);
+      frameId = window.setTimeout(cb, 32);
     };
 
     const stepAnimations = (dt: number): boolean => {
@@ -587,6 +570,8 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
       if (!isSoftwareGl) {
         renderer.compile(scene, camera);
       }
+      stepAnimations(0.016);
+      renderer.render(scene, camera);
       requestRender();
     };
 
@@ -771,6 +756,16 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
       engineRef.current?.animateCameraTo(cameraPresetRequest.preset);
     }
   }, [cameraPresetRequest]);
+
+  // Force crisp resize + redraw whenever the 2D-to-3D Studio tab becomes active
+  useEffect(() => {
+    if (!isActive) return;
+    const timer = window.setTimeout(() => {
+      engineRef.current?.requestRender();
+      window.dispatchEvent(new Event('resize'));
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [isActive]);
 
   return (
     <div

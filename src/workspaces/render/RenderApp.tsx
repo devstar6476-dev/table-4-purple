@@ -428,6 +428,7 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
       <main className="relative flex-1 overflow-hidden">
         <PatentViewport3D
           ref={viewportRef}
+          isActive={isActive}
           assembly={assembly}
           viewMode={viewMode}
           xrayOpacity={xrayOpacity}
