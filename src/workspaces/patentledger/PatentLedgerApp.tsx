@@ -28,7 +28,11 @@ import {
 import {
   consumePendingWorkspaceHandoff,
   looksLikePatentId,
+  getLatestActivePatent,
   publishGlobalSearch,
+  subscribeActivePatent,
+  WORKSPACE_LABELS,
+  type ActivePatentContext,
   subscribeWorkspaceHandoff,
   useWorkspaceGlobalSearch,
   type WorkspaceHandoffPayload,
@@ -69,6 +73,7 @@ export default function PatentLedgerApp({ isActive = true }: { isActive?: boolea
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [queryMode, setQueryMode] = useState<QueryMode>("patent");
+  const [crossTabPatent, setCrossTabPatent] = useState<ActivePatentContext | null>(() => getLatestActivePatent());
   const [patentInput, setPatentInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
   const [scope, setScope] = useState<SearchScope>("both");
@@ -225,6 +230,20 @@ export default function PatentLedgerApp({ isActive = true }: { isActive?: boolea
       applyHandoff(pending);
     }
     return subscribeWorkspaceHandoff(applyHandoff);
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeActivePatent((ctx) => setCrossTabPatent(ctx));
+    const params = new URLSearchParams(window.location.search);
+    const urlPatent = params.get("patent");
+    if (urlPatent && looksLikePatentId(urlPatent)) {
+      const normalized = urlPatent.trim().toUpperCase().replace(/[\s,.\-_/]+/g, "");
+      setQueryMode("patent");
+      setJurisdictionFilter("ALL");
+      setPatentInput(normalized);
+      void runAnalysisRef.current(normalized, "patent", "both", "ALL");
+    }
+    return unsub;
   }, []);
 
   useWorkspaceGlobalSearch("patentledger", isActive, (syncedQuery) => {
@@ -442,6 +461,37 @@ export default function PatentLedgerApp({ isActive = true }: { isActive?: boolea
           className="bg-white border border-slate-200 rounded-lg p-6 no-print"
           aria-labelledby="lookup-heading"
         >
+          {crossTabPatent && crossTabPatent.sourceWorkspace !== "patentledger" && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-200 bg-blue-50/80 px-4 py-2.5 text-xs text-blue-950">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-2 w-2 rounded-full bg-blue-600" />
+                <span>
+                  Patent ID detected from{" "}
+                  <strong>{WORKSPACE_LABELS[crossTabPatent.sourceWorkspace]}</strong>:{" "}
+                  <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-blue-800 border border-blue-200">
+                    {crossTabPatent.patentId}
+                  </code>
+                  {crossTabPatent.title ? (
+                    <span className="ml-1.5 text-slate-600">({crossTabPatent.title})</span>
+                  ) : null}
+                </span>
+              </div>
+              <a
+                href={`?workspace=patentledger&patent=${encodeURIComponent(crossTabPatent.patentId)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setQueryMode("patent");
+                  setJurisdictionFilter("ALL");
+                  setPatentInput(crossTabPatent.patentId);
+                  void runAnalysis(crossTabPatent.patentId, "patent", "both", "ALL");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-3 py-1.5 font-medium text-white hover:bg-blue-800 transition-colors whitespace-nowrap"
+              >
+                <span>Search {crossTabPatent.patentId} in PatentLedger</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          )}
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="max-w-3xl">
               <h1

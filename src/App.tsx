@@ -21,7 +21,11 @@ import FolioApp from './workspaces/folio/FolioApp';
 import { ErrorBoundary as FolioErrorBoundary } from './workspaces/folio/components/ErrorBoundary';
 import {
   clearGlobalSearch,
+  dispatchWorkspaceHandoff,
+  getLatestActivePatent,
   getLatestGlobalSearch,
+  subscribeActivePatent,
+  type ActivePatentContext,
   publishGlobalSearch,
   subscribeGlobalSearch,
   subscribeWorkspaceHandoff,
@@ -103,6 +107,9 @@ export default function App() {
   const [syncedQuery, setSyncedQuery] = useState<string>(
     () => getLatestGlobalSearch()?.query ?? '',
   );
+  const [activePatent, setActivePatent] = useState<ActivePatentContext | null>(
+    () => getLatestActivePatent(),
+  );
   const [mountedWorkspaces, setMountedWorkspaces] = useState<Record<WorkspaceId, boolean>>(() => {
     const initial = getInitialWorkspace();
     return {
@@ -129,6 +136,10 @@ export default function App() {
       document.title = meta.title;
     }
   }, [activeWorkspace]);
+
+  useEffect(() => {
+    return subscribeActivePatent((ctx) => setActivePatent(ctx));
+  }, []);
 
   useEffect(() => {
     return subscribeGlobalSearch((payload) => {
@@ -218,6 +229,27 @@ export default function App() {
 
           {/* Unified Cross-Tab Search Input */}
           <div className="flex items-center gap-2 shrink-0">
+            {activePatent && activeWorkspace !== 'patentledger' ? (
+              <a
+                href={`?workspace=patentledger&patent=${encodeURIComponent(activePatent.patentId)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  dispatchWorkspaceHandoff({
+                    sourceWorkspace: activeWorkspace,
+                    targetWorkspace: 'patentledger',
+                    patentId: activePatent.patentId,
+                    title: activePatent.title,
+                  });
+                }}
+                title={`Search ${activePatent.patentId} in PatentLedger`}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
+              >
+                <FileSearch className="w-3 h-3 shrink-0" />
+                <span>PatentLedger: {activePatent.patentId}</span>
+                <ArrowRight className="w-3 h-3 shrink-0" />
+              </a>
+            ) : null}
+
             {handoffBanner ? (
               <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-medium whitespace-nowrap">
                 <ArrowRight className="w-3 h-3" />

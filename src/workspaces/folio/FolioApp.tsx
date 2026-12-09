@@ -1,4 +1,4 @@
-import { publishGlobalSearch, useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
+import { publishActivePatent, publishGlobalSearch, useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
@@ -357,6 +357,12 @@ function WorkspaceApp({ isActive }: { isActive: boolean }) {
 
   const searchSubmitRef = React.useRef(handleSearchSubmit);
   searchSubmitRef.current = handleSearchSubmit;
+
+  React.useEffect(() => {
+    if (isActive && selectedDoc?.canonicalId) {
+      publishActivePatent(selectedDoc.canonicalId, 'folio', selectedDoc.title);
+    }
+  }, [isActive, selectedDoc?.canonicalId, selectedDoc?.title]);
 
   useWorkspaceGlobalSearch('folio', isActive, (syncedQuery) => {
     setNlQuery(syncedQuery);

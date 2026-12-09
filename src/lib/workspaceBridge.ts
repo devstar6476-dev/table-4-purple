@@ -21,12 +21,122 @@ export interface GlobalSearchPayload {
   createdAt: number;
 }
 
+export interface ActivePatentContext {
+  patentId: string;
+  title?: string;
+  sourceWorkspace: GlobalSearchSource;
+  updatedAt: number;
+}
+
 const HANDOFF_EVENT_NAME = 'team4:workspace-handoff';
 const GLOBAL_SEARCH_EVENT_NAME = 'team4:global-search';
 const GLOBAL_SEARCH_STORAGE_KEY = 'team4_purple_global_search_v1';
+const ACTIVE_PATENT_EVENT_NAME = 'team4:active-patent';
+const ACTIVE_PATENT_STORAGE_KEY = 'team4_purple_active_patent_v1';
 
 const pendingByTarget: Partial<Record<UnifiedWorkspaceId, WorkspaceHandoffPayload>> = {};
 let latestGlobalSearch: GlobalSearchPayload | null = null;
+let latestActivePatent: ActivePatentContext | null = null;
+
+export const WORKSPACE_LABELS: Record<GlobalSearchSource, string> = {
+  safety: 'Safety Pattern Explorer',
+  agriq: 'AgriScope R&D',
+  patentledger: 'PatentLedger',
+  render: '2D-to-3D Studio',
+  folio: 'Folio & Claim',
+  topbar: 'Global Search',
+};
+
+export function extractPatentIdFromText(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Check Google Patents URL pattern first
+  const urlMatch = trimmed.match(/patents\.google\.com\/patent\/([A-Za-z]{2}[0-9A-Za-z]{4,20})/i);
+  if (urlMatch?.[1]) {
+    return normalizeHandoffPatentId(urlMatch[1]);
+  }
+
+  // Check whole string if it looks like a patent ID
+  if (looksLikePatentId(trimmed)) {
+    return normalizeHandoffPatentId(trimmed);
+  }
+
+  // Search for a patent ID token embedded inside a query (e.g. "US11234567B2 battery")
+  const tokenMatch = trimmed.match(
+    /\b((?:US|EP|WO|GB|JP|CN|DE|FR|KR|CA|AU|CH|NL|SE|IN)[\s\-/]?\d[\d,\s\-/]{3,16}[A-Za-z]?\d?)\b/i,
+  );
+  if (tokenMatch?.[1]) {
+    const candidate = normalizeHandoffPatentId(tokenMatch[1]);
+    if (looksLikePatentId(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function loadStoredActivePatent(): ActivePatentContext | null {
+  if (latestActivePatent) return latestActivePatent;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(ACTIVE_PATENT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ActivePatentContext;
+    if (parsed && typeof parsed.patentId === 'string' && parsed.patentId.trim()) {
+      latestActivePatent = parsed;
+      return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function getLatestActivePatent(): ActivePatentContext | null {
+  return loadStoredActivePatent();
+}
+
+export function publishActivePatent(
+  rawPatentId: string,
+  sourceWorkspace: GlobalSearchSource,
+  title?: string,
+): ActivePatentContext | null {
+  if (typeof window === 'undefined') return null;
+  const normalized = extractPatentIdFromText(rawPatentId);
+  if (!normalized) return null;
+
+  const ctx: ActivePatentContext = {
+    patentId: normalized,
+    title: title?.trim() || undefined,
+    sourceWorkspace,
+    updatedAt: Date.now(),
+  };
+  latestActivePatent = ctx;
+  try {
+    window.sessionStorage.setItem(ACTIVE_PATENT_STORAGE_KEY, JSON.stringify(ctx));
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(
+    new CustomEvent<ActivePatentContext | null>(ACTIVE_PATENT_EVENT_NAME, {
+      detail: ctx,
+    }),
+  );
+  return ctx;
+}
+
+export function subscribeActivePatent(
+  listener: (ctx: ActivePatentContext | null) => void,
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => {
+    const custom = event as CustomEvent<ActivePatentContext | null>;
+    listener(custom.detail ?? null);
+  };
+  window.addEventListener(ACTIVE_PATENT_EVENT_NAME, handler);
+  return () => window.removeEventListener(ACTIVE_PATENT_EVENT_NAME, handler);
+}
 
 function loadStoredGlobalSearch(): GlobalSearchPayload | null {
   if (latestGlobalSearch) return latestGlobalSearch;
@@ -56,6 +166,12 @@ export function publishGlobalSearch(
   if (typeof window === 'undefined') return null;
   const trimmed = rawQuery.trim();
   if (!trimmed) return null;
+
+  // Also capture any patent ID entered in the search query
+  const detectedPatentId = extractPatentIdFromText(trimmed);
+  if (detectedPatentId) {
+    publishActivePatent(detectedPatentId, sourceWorkspace);
+  }
 
   const existing = loadStoredGlobalSearch();
   if (
@@ -167,9 +283,15 @@ export function dispatchWorkspaceHandoff(
   input: Omit<WorkspaceHandoffPayload, 'id' | 'createdAt'>,
 ): void {
   if (typeof window === 'undefined') return;
+  const normalizedPatentId = input.patentId
+    ? normalizeHandoffPatentId(input.patentId)
+    : undefined;
+  if (normalizedPatentId) {
+    publishActivePatent(normalizedPatentId, input.sourceWorkspace, input.title);
+  }
   const payload: WorkspaceHandoffPayload = {
     ...input,
-    patentId: input.patentId ? normalizeHandoffPatentId(input.patentId) : undefined,
+    patentId: normalizedPatentId,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: Date.now(),
   };

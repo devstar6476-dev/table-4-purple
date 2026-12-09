@@ -1,4 +1,4 @@
-import { useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
+import { publishActivePatent, useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Undo2, X } from 'lucide-react';
 import BottomControlDock from './components/BottomControlDock';
@@ -43,6 +43,12 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('search');
   const [externalSearch, setExternalSearch] = useState<{ id: number; query: string } | null>(null);
+
+  useEffect(() => {
+    if (isActive && assembly?.patentId) {
+      publishActivePatent(assembly.patentId, 'render', assembly.title);
+    }
+  }, [isActive, assembly?.patentId, assembly?.title]);
 
   useWorkspaceGlobalSearch('render', isActive, (syncedQuery) => {
     setDrawerOpen(true);
