@@ -94,11 +94,42 @@ function writeGuestLibrary(entries: PatentLibraryEntry[]): void {
   }
 }
 
-function WorkspaceApp({ isActive }: { isActive: boolean }) {
+export interface DashboardDataSnapshot {
+  portfolioTitle: string;
+  portfolioFocus: string;
+  documents: ResearchDocument[];
+  selectedDoc: ResearchDocument | null;
+}
+
+function WorkspaceApp({
+  isActive,
+  externalMode = 'folio',
+  onDashboardDataChange,
+}: {
+  isActive: boolean;
+  externalMode?: 'folio' | 'dashboard' | 'links';
+  onDashboardDataChange?: (snapshot: DashboardDataSnapshot) => void;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const [activeView, setActiveView] = useState<ViewTab>('dashboard');
+  const [activeView, setActiveView] = useState<ViewTab>(
+    externalMode === 'dashboard'
+      ? 'dashboard'
+      : externalMode === 'links'
+        ? 'links'
+        : 'discover'
+  );
+
+  useEffect(() => {
+    if (externalMode === 'dashboard') {
+      setActiveView('dashboard');
+    } else if (externalMode === 'links') {
+      setActiveView('links');
+    } else if (activeView === 'dashboard' || activeView === 'links') {
+      setActiveView('discover');
+    }
+  }, [externalMode]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [customizerOpen, setCustomizerOpen] = useState(false);
 
@@ -965,17 +996,28 @@ function WorkspaceApp({ isActive }: { isActive: boolean }) {
   const journalCount = documents.filter((d) => d.sourceType !== 'patent').length;
   const orgCount = new Set(documents.flatMap((d) => d.organizations)).size;
 
+  useEffect(() => {
+    onDashboardDataChange?.({
+      portfolioTitle: activePortfolio.title,
+      portfolioFocus: activePortfolio.domainFocus || activePortfolio.title,
+      documents,
+      selectedDoc: selectedDoc ?? null,
+    });
+  }, [activePortfolio.title, activePortfolio.domainFocus, documents, selectedDoc, onDashboardDataChange]);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <TopBar
-        activeView={activeView}
-        onSelectView={setActiveView}
-        user={user}
-        authReady={authReady}
-        onSignIn={handleSignIn}
-        onSignOut={signOutUser}
-        libraryCount={libraryEntries.length}
-      />
+      {externalMode === 'folio' && (
+        <TopBar
+          activeView={activeView}
+          onSelectView={setActiveView}
+          user={user}
+          authReady={authReady}
+          onSignIn={handleSignIn}
+          onSignOut={signOutUser}
+          libraryCount={libraryEntries.length}
+        />
+      )}
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
         {/* Collapsible Portfolio Sidebar */}
@@ -1370,10 +1412,22 @@ function WorkspaceApp({ isActive }: { isActive: boolean }) {
   );
 }
 
-export default function App({ isActive = true }: { isActive?: boolean } = {}) {
+export default function App({
+  isActive = true,
+  externalMode = 'folio',
+  onDashboardDataChange,
+}: {
+  isActive?: boolean;
+  externalMode?: 'folio' | 'dashboard' | 'links';
+  onDashboardDataChange?: (snapshot: DashboardDataSnapshot) => void;
+} = {}) {
   return (
     <ErrorBoundary>
-      <WorkspaceApp isActive={isActive} />
+      <WorkspaceApp
+        isActive={isActive}
+        externalMode={externalMode}
+        onDashboardDataChange={onDashboardDataChange}
+      />
     </ErrorBoundary>
   );
 }

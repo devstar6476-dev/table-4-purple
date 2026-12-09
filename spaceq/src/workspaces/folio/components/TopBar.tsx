@@ -13,10 +13,8 @@ interface TopBarProps {
 }
 
 const NAV_ITEMS: Array<{ id: ViewTab; label: string }> = [
-  { id: 'dashboard', label: 'Dashboard' },
   { id: 'discover', label: 'Discover' },
   { id: 'reader', label: 'Reader & Diagrams' },
-  { id: 'links', label: 'Link Analysis' },
   { id: 'geospatial', label: 'Geospatial Map' },
   { id: 'compare', label: 'Compare Matrix' },
   { id: 'library', label: 'Patent Library' },
@@ -37,7 +35,7 @@ export function TopBar({
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
-          onClick={() => onSelectView('dashboard')}
+          onClick={() => onSelectView('discover')}
           className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
         >
           Folio &amp; Claim

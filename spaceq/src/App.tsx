@@ -1,28 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { LogIn, LogOut, Plus } from 'lucide-react';
 import { BlueprintLabView } from './components/BlueprintLabView.tsx';
-import { DeviceTrlState, DiscoveryView } from './components/DiscoveryView.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { GoingDarkView } from './components/GoingDarkView.tsx';
 import { IntelBriefView } from './components/IntelBriefView.tsx';
 import { NewAuditModal } from './components/NewAuditModal.tsx';
 import { PatentBriefView } from './components/PatentBriefView.tsx';
 import { SavedRecentView } from './components/SavedRecentView.tsx';
-import FolioApp from './workspaces/folio/FolioApp.tsx';
+import FolioApp, { type DashboardDataSnapshot } from './workspaces/folio/FolioApp.tsx';
+import { ROCKET_DOCUMENTS, ROCKET_PORTFOLIO } from './workspaces/folio/data/samplePortfolio.ts';
 import RenderStudioApp from './workspaces/render/RenderApp.tsx';
-import {
-  DEFAULT_SEARCH_GUIDE,
-  EQUIPMENT_PRESETS,
-  STARTER_DOSSIERS,
-} from './data/equipmentPresets.ts';
+import { STARTER_DOSSIERS } from './data/equipmentPresets.ts';
 import { getNasaTrlDefinition } from './data/nasaTrl.ts';
 import { auth, googleProvider, testConnection } from './lib/firebase.ts';
+import { publishGlobalSearch } from './lib/workspaceBridge.ts';
 import {
   loadUserDossiers,
-  loadUserSearchGuides,
   saveDossierToCloud,
-  saveSearchGuideToCloud,
 } from './services/dossierStore.ts';
 import {
   loadGoingDarkWatchlist,
@@ -33,7 +28,6 @@ import {
   saveIntelBriefs,
 } from './services/intelBriefStore.ts';
 import {
-  candidateToHistoryEntry,
   dossierToHistoryEntry,
   loadBookmarkedPatents,
   loadRecentPatents,
@@ -48,13 +42,13 @@ import {
   IntelBriefReport,
   PatentDossier,
   SavedPatentEntry,
-  SearchGuideConfig,
 } from './types.ts';
 
 type WorkspaceTab =
-  | 'discovery'
   | 'going-dark'
   | 'intel-brief'
+  | 'folio-dashboard'
+  | 'folio-links'
   | 'patent'
   | 'blueprint'
   | 'render-studio'
@@ -66,27 +60,24 @@ function WorkspaceApp() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const [guide, setGuide] = useState<SearchGuideConfig>(DEFAULT_SEARCH_GUIDE);
-  const [savedGuides, setSavedGuides] = useState<SearchGuideConfig[]>([]);
+  const [dashboardData, setDashboardData] = useState<DashboardDataSnapshot>({
+    portfolioTitle: ROCKET_PORTFOLIO.title,
+    portfolioFocus: ROCKET_PORTFOLIO.domainFocus || ROCKET_PORTFOLIO.title,
+    documents: ROCKET_DOCUMENTS,
+    selectedDoc: ROCKET_DOCUMENTS[0] ?? null,
+  });
+
+  const handleDashboardDataChange = useCallback((snapshot: DashboardDataSnapshot) => {
+    setDashboardData(snapshot);
+  }, []);
 
   const [dossiers, setDossiers] = useState<PatentDossier[]>(STARTER_DOSSIERS);
   const [activeDossierId, setActiveDossierId] = useState<string>(STARTER_DOSSIERS[0].id);
-
-  const [candidates, setCandidates] = useState<DiscoveryCandidate[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [analyzingCandidateId, setAnalyzingCandidateId] = useState<string | null>(null);
 
   const [auditModalOpen, setAuditModalOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [requirePatentDiagrams, setRequirePatentDiagrams] = useState(true);
   const [isSynthesizing3D, setIsSynthesizing3D] = useState(false);
-
-  const [deviceTrl, setDeviceTrl] = useState<DeviceTrlState>({
-    equipmentName: DEFAULT_SEARCH_GUIDE.equipmentType,
-    ...EQUIPMENT_PRESETS[0].baselineTrl,
-  });
-  const [isAssessingDeviceTrl, setIsAssessingDeviceTrl] = useState(false);
 
   const [bookmarkedPatents, setBookmarkedPatents] = useState<SavedPatentEntry[]>(() =>
     loadBookmarkedPatents(),
@@ -158,15 +149,9 @@ function WorkspaceApp() {
     });
   };
 
-  const handlePivotGoingDarkToDiscovery = (target: GoingDarkTarget) => {
-    setGuide((prev) => ({
-      ...prev,
-      title: `${target.entityName} — Follow-Up Patent Sweep`,
-      equipmentType: target.domainFocus || prev.equipmentType,
-      includePatents: true,
-      includeAcademicJournals: true,
-    }));
-    setActiveTab('discovery');
+  const handlePivotGoingDarkToDashboard = (target: GoingDarkTarget) => {
+    publishGlobalSearch(target.domainFocus || target.entityName, 'agriq');
+    setActiveTab('folio-dashboard');
   };
 
   const [intelBriefs, setIntelBriefs] = useState<IntelBriefReport[]>(() => loadIntelBriefs());
@@ -182,6 +167,23 @@ function WorkspaceApp() {
     setIsGeneratingBrief(true);
     setBriefError(null);
     try {
+      // Feed real Dashboard documents (without fabricating missing fields) alongside audited dossiers
+      const dashboardAsDossiers = dashboardData.documents.map((doc) => ({
+        title: doc.title,
+        patentNumber: doc.canonicalId,
+        baselineEquipment: dashboardData.portfolioFocus,
+        trlLevel: doc.trlLevel,
+      }));
+      const combinedWorkspaceDocs = [
+        ...dashboardAsDossiers,
+        ...dossiers.map((d) => ({
+          title: d.title,
+          patentNumber: d.patentNumber,
+          baselineEquipment: d.baselineEquipment,
+          trlLevel: d.trlLevel,
+        })),
+      ];
+
       const response = await fetch('/api/agent/intel-brief', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -189,7 +191,7 @@ function WorkspaceApp() {
           missionTopic: input.missionTopic,
           regionScope: input.regionScope,
           watchedEntities: input.includeWatchlist ? goingDarkWatchlist : [],
-          workspaceDossiers: input.includeDossiers ? dossiers : [],
+          workspaceDossiers: input.includeDossiers ? combinedWorkspaceDocs : [],
         }),
       });
       const data = await response.json();
@@ -231,20 +233,15 @@ function WorkspaceApp() {
   useEffect(() => {
     if (!authReady || !user) {
       setDossiers(STARTER_DOSSIERS);
-      setSavedGuides([]);
       return;
     }
 
     let cancelled = false;
     (async () => {
       try {
-        const [cloudDossiers, cloudGuides] = await Promise.all([
-          loadUserDossiers(),
-          loadUserSearchGuides(),
-        ]);
+        const cloudDossiers = await loadUserDossiers();
         if (cancelled) return;
         setDossiers([...cloudDossiers, ...STARTER_DOSSIERS]);
-        setSavedGuides(cloudGuides);
         if (cloudDossiers.length > 0) {
           setBookmarkedPatents((prev) => {
             const existingKeys = new Set(prev.map((item) => item.key));
@@ -374,129 +371,7 @@ function WorkspaceApp() {
     await signOut(auth);
   };
 
-  const assessDeviceTrl = async (equipmentName: string) => {
-    const trimmed = equipmentName.trim();
-    if (!trimmed) return;
-
-    const preset = EQUIPMENT_PRESETS.find(
-      (p) => p.name.toLowerCase() === trimmed.toLowerCase(),
-    );
-    if (preset) {
-      setDeviceTrl({
-        equipmentName: preset.name,
-        ...preset.baselineTrl,
-      });
-      return;
-    }
-
-    setIsAssessingDeviceTrl(true);
-    try {
-      const response = await fetch('/api/research/device-trl', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ equipmentType: trimmed }),
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      setDeviceTrl({
-        equipmentName: trimmed,
-        level: data.level,
-        label: data.label,
-        rationale: data.rationale,
-      });
-    } catch {
-      // Keep previous TRL if network request fails transiently
-    } finally {
-      setIsAssessingDeviceTrl(false);
-    }
-  };
-
-  useEffect(() => {
-    const trimmed = guide.equipmentType.trim();
-    if (!trimmed) return;
-
-    const preset = EQUIPMENT_PRESETS.find(
-      (p) => p.name.toLowerCase() === trimmed.toLowerCase(),
-    );
-    if (preset) {
-      setDeviceTrl({
-        equipmentName: preset.name,
-        ...preset.baselineTrl,
-      });
-      return;
-    }
-
-    if (trimmed.length < 3 || trimmed.toLowerCase() === deviceTrl.equipmentName.trim().toLowerCase()) {
-      return;
-    }
-
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setIsAssessingDeviceTrl(true);
-      try {
-        const response = await fetch('/api/research/device-trl', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ equipmentType: trimmed }),
-        });
-        if (!response.ok || cancelled) return;
-        const data = await response.json();
-        if (!cancelled) {
-          setDeviceTrl({
-            equipmentName: trimmed,
-            level: data.level,
-            label: data.label,
-            rationale: data.rationale,
-          });
-        }
-      } catch {
-        // Ignore transient assessment failure
-      } finally {
-        if (!cancelled) setIsAssessingDeviceTrl(false);
-      }
-    }, 800);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [guide.equipmentType, deviceTrl.equipmentName]);
-
-  const handleRunDiscovery = async (customQuery: string) => {
-    setIsSearching(true);
-    setSearchError(null);
-    try {
-      const response = await fetch('/api/research/discover', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...guide,
-          customQuery,
-        }),
-      });
-      const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(payload.error || 'Discovery request failed.');
-      }
-      if (payload.baselineDeviceTrl) {
-        setDeviceTrl({
-          equipmentName: guide.equipmentType.trim(),
-          level: payload.baselineDeviceTrl.level,
-          label: payload.baselineDeviceTrl.label,
-          rationale: payload.baselineDeviceTrl.rationale,
-        });
-      }
-      setCandidates(Array.isArray(payload.candidates) ? payload.candidates : []);
-    } catch (err) {
-      setSearchError(err instanceof Error ? err.message : 'Unable to execute grounded search.');
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
   const handleAnalyzeCandidate = async (candidate: DiscoveryCandidate) => {
-    setAnalyzingCandidateId(candidate.id);
-    setSearchError(null);
     try {
       const response = await fetch('/api/patent/analyze', {
         method: 'POST',
@@ -505,7 +380,7 @@ function WorkspaceApp() {
           title: candidate.title,
           patentNumber: candidate.identifier,
           sourceType: candidate.sourceType,
-          baselineEquipment: guide.equipmentType,
+          baselineEquipment: dashboardData.portfolioFocus,
           abstract: `${candidate.abstract}\n\nKey Breakthrough: ${candidate.keyBreakthrough}\nOperational Relevance: ${candidate.operationalRelevance}`,
           sourceUrls: candidate.sourceUrls,
           requirePatentDiagrams,
@@ -519,23 +394,19 @@ function WorkspaceApp() {
       const fallbackDef = getNasaTrlDefinition(rawDossier.trlLevel ?? candidate.trlLevel ?? 5);
       const nextDossier: PatentDossier = {
         ...rawDossier,
-        trlLevel: rawDossier.trlLevel ?? candidate.trlLevel ?? 5,
+        trlLevel: rawDossier.trlLevel ?? candidate.trlLevel,
         trlLabel:
           rawDossier.trlLabel ||
           candidate.trlLabel ||
-          `TRL ${rawDossier.trlLevel ?? candidate.trlLevel ?? 5} — ${fallbackDef.shortTitle}`,
+          (rawDossier.trlLevel ? `TRL ${rawDossier.trlLevel} — ${fallbackDef.shortTitle}` : undefined),
         trlRationale: rawDossier.trlRationale || candidate.trlRationale,
-        baselineTrlLevel: rawDossier.baselineTrlLevel ?? deviceTrl.level,
-        baselineTrlLabel: rawDossier.baselineTrlLabel || deviceTrl.label,
       };
       setDossiers((prev) => [nextDossier, ...prev]);
       setActiveDossierId(nextDossier.id);
       recordRecentEntry(dossierToHistoryEntry(nextDossier));
       setActiveTab('patent');
     } catch (err) {
-      setSearchError(err instanceof Error ? err.message : 'Failed to build 3D blueprint.');
-    } finally {
-      setAnalyzingCandidateId(null);
+      console.error('Failed to analyze candidate:', err);
     }
   };
 
@@ -584,7 +455,7 @@ function WorkspaceApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           patentNumber: trimmed,
-          baselineEquipment: guide.equipmentType,
+          baselineEquipment: dashboardData.portfolioFocus,
           requirePatentDiagrams,
         }),
       });
@@ -594,15 +465,15 @@ function WorkspaceApp() {
       }
 
       const rawDossier = payload.dossier as PatentDossier;
-      const fallbackDef = getNasaTrlDefinition(rawDossier.trlLevel ?? 5);
+      const fallbackDef = rawDossier.trlLevel ? getNasaTrlDefinition(rawDossier.trlLevel) : null;
       const created: PatentDossier = {
         ...rawDossier,
-        trlLevel: rawDossier.trlLevel ?? 5,
+        trlLevel: rawDossier.trlLevel,
         trlLabel:
           rawDossier.trlLabel ||
-          `TRL ${rawDossier.trlLevel ?? 5} — ${fallbackDef.shortTitle}`,
-        baselineTrlLevel: rawDossier.baselineTrlLevel ?? deviceTrl.level,
-        baselineTrlLabel: rawDossier.baselineTrlLabel || deviceTrl.label,
+          (rawDossier.trlLevel && fallbackDef
+            ? `TRL ${rawDossier.trlLevel} — ${fallbackDef.shortTitle}`
+            : undefined),
       };
 
       setDossiers((prev) => [created, ...prev]);
@@ -876,15 +747,6 @@ function WorkspaceApp() {
     });
   };
 
-  const handleSaveGuide = async (targetGuide: SearchGuideConfig) => {
-    if (!user) {
-      await handleSignIn();
-      return;
-    }
-    const saved = await saveSearchGuideToCloud(targetGuide);
-    setSavedGuides((prev) => [saved, ...prev.filter((g) => g.id !== saved.id)]);
-  };
-
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
       {/* Strict 3-Zone Top Navigation Bar */}
@@ -900,12 +762,13 @@ function WorkspaceApp() {
           </button>
 
           {/* Zone 2: Primary Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6" aria-label="Primary sections">
+          <nav className="hidden md:flex items-center gap-5 overflow-x-auto" aria-label="Primary sections">
             {(
               [
                 ['intel-brief', 'Intel Brief'],
                 ['going-dark', 'Going Dark'],
-                ['discovery', 'Discovery'],
+                ['folio-dashboard', 'Dashboard'],
+                ['folio-links', 'Link Analysis'],
                 ['patent', 'Patent'],
                 ['blueprint', '3D Blueprint Lab'],
                 ['render-studio', '2D-to-3D Studio'],
@@ -955,7 +818,8 @@ function WorkspaceApp() {
             [
               ['intel-brief', 'Intel Brief'],
               ['going-dark', 'Going Dark'],
-              ['discovery', 'Discovery'],
+              ['folio-dashboard', 'Dashboard'],
+              ['folio-links', 'Link Analysis'],
               ['patent', 'Patent'],
               ['blueprint', '3D Blueprint Lab'],
               ['render-studio', '2D-to-3D Studio'],
@@ -983,7 +847,9 @@ function WorkspaceApp() {
           <div className="flex flex-wrap items-center gap-2">
             <span>SpaceQ Rocket Science &amp; Aerospace OSINT Workbench</span>
             <span aria-hidden="true">·</span>
-            <span>Active Baseline: {activeDossier.baselineEquipment}</span>
+            <span>
+              Active Dashboard Portfolio: {dashboardData.portfolioTitle} ({dashboardData.documents.length} docs)
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -1018,34 +884,6 @@ function WorkspaceApp() {
 
       {/* Main Content */}
       <main className="flex-1 blueprint-grid">
-        {activeTab === 'discovery' && (
-          <DiscoveryView
-            guide={guide}
-            onUpdateGuide={setGuide}
-            onSaveGuide={handleSaveGuide}
-            savedGuides={savedGuides}
-            deviceTrl={deviceTrl}
-            isAssessingDeviceTrl={isAssessingDeviceTrl}
-            onAssessDeviceTrl={assessDeviceTrl}
-            candidates={candidates}
-            onRunDiscovery={handleRunDiscovery}
-            isSearching={isSearching}
-            searchError={searchError}
-            analyzingCandidateId={analyzingCandidateId}
-            onAnalyzeCandidate={handleAnalyzeCandidate}
-            bookmarkedKeys={bookmarkedKeys}
-            onToggleBookmarkCandidate={(candidate) =>
-              toggleBookmarkEntry(candidateToHistoryEntry(candidate, guide.equipmentType))
-            }
-            onRecordCandidateClick={(candidate) =>
-              recordRecentEntry(candidateToHistoryEntry(candidate, guide.equipmentType))
-            }
-            isSignedIn={Boolean(user)}
-            requirePatentDiagrams={requirePatentDiagrams}
-            onToggleRequirePatentDiagrams={setRequirePatentDiagrams}
-          />
-        )}
-
         {activeTab === 'going-dark' && (
           <GoingDarkView
             watchlist={goingDarkWatchlist}
@@ -1054,7 +892,7 @@ function WorkspaceApp() {
             scanError={goingDarkError}
             onScanEntity={handleScanGoingDark}
             onRemoveTarget={handleRemoveGoingDarkTarget}
-            onPivotToDiscovery={handlePivotGoingDarkToDiscovery}
+            onPivotToDiscovery={handlePivotGoingDarkToDashboard}
           />
         )}
 
@@ -1112,9 +950,21 @@ function WorkspaceApp() {
           </div>
         )}
 
-        {activeTab === 'folio' && (
+        {(activeTab === 'folio' ||
+          activeTab === 'folio-dashboard' ||
+          activeTab === 'folio-links') && (
           <div className="min-h-[calc(100vh-110px)] w-full">
-            <FolioApp isActive={true} />
+            <FolioApp
+              isActive={true}
+              externalMode={
+                activeTab === 'folio-dashboard'
+                  ? 'dashboard'
+                  : activeTab === 'folio-links'
+                    ? 'links'
+                    : 'folio'
+              }
+              onDashboardDataChange={handleDashboardDataChange}
+            />
           </div>
         )}
 
@@ -1134,7 +984,7 @@ function WorkspaceApp() {
       <NewAuditModal
         open={auditModalOpen}
         onClose={() => setAuditModalOpen(false)}
-        defaultBaseline={guide.equipmentType}
+        defaultBaseline={dashboardData.portfolioFocus}
         defaultRequireDiagrams={requirePatentDiagrams}
         onSubmitAudit={handleSubmitNewAudit}
       />
