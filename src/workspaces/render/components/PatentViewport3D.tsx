@@ -699,8 +699,9 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
-      const w = Math.max(1, Math.floor(entry.contentRect.width));
-      const h = Math.max(1, Math.floor(entry.contentRect.height));
+      if (entry.contentRect.width < 2 || entry.contentRect.height < 2) return;
+      const w = Math.floor(entry.contentRect.width);
+      const h = Math.floor(entry.contentRect.height);
       const prevAspect = camera.aspect;
       const nextAspect = w / h;
       camera.aspect = nextAspect;
