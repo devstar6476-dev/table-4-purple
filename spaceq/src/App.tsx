@@ -9,7 +9,8 @@ import { IntelBriefView } from './components/IntelBriefView.tsx';
 import { NewAuditModal } from './components/NewAuditModal.tsx';
 import { PatentBriefView } from './components/PatentBriefView.tsx';
 import { SavedRecentView } from './components/SavedRecentView.tsx';
-import { StrategicMatrixView } from './components/StrategicMatrixView.tsx';
+import FolioApp from './workspaces/folio/FolioApp.tsx';
+import RenderStudioApp from './workspaces/render/RenderApp.tsx';
 import {
   DEFAULT_SEARCH_GUIDE,
   EQUIPMENT_PRESETS,
@@ -56,7 +57,8 @@ type WorkspaceTab =
   | 'intel-brief'
   | 'patent'
   | 'blueprint'
-  | 'strategic'
+  | 'render-studio'
+  | 'folio'
   | 'saved';
 
 function WorkspaceApp() {
@@ -906,7 +908,8 @@ function WorkspaceApp() {
                 ['discovery', 'Discovery'],
                 ['patent', 'Patent'],
                 ['blueprint', '3D Blueprint Lab'],
-                ['strategic', 'Strategic Matrix'],
+                ['render-studio', '2D-to-3D Studio'],
+                ['folio', 'Folio & Claim'],
                 ['saved', 'Saved & Recent'],
               ] as const
             ).map(([tabId, label]) => {
@@ -955,7 +958,8 @@ function WorkspaceApp() {
               ['discovery', 'Discovery'],
               ['patent', 'Patent'],
               ['blueprint', '3D Blueprint Lab'],
-              ['strategic', 'Strategic Matrix'],
+              ['render-studio', '2D-to-3D Studio'],
+              ['folio', 'Folio & Claim'],
               ['saved', 'Saved & Recent'],
             ] as const
           ).map(([tabId, label]) => (
@@ -1093,7 +1097,6 @@ function WorkspaceApp() {
             onSelectDossier={(id) => handleSelectDossier(id)}
             onOpenUploadModal={() => setAuditModalOpen(true)}
             onOpenPatentBrief={() => setActiveTab('patent')}
-            onOpenStrategicMatrix={() => setActiveTab('strategic')}
             onPrototypeGenerated={handlePrototypeGenerated}
             requirePatentDiagrams={requirePatentDiagrams}
             onToggleRequirePatentDiagrams={setRequirePatentDiagrams}
@@ -1103,14 +1106,16 @@ function WorkspaceApp() {
           />
         )}
 
-        {activeTab === 'strategic' && (
-          <StrategicMatrixView
-            dossier={activeDossier}
-            dossiers={dossiers}
-            onSelectDossier={(id) => handleSelectDossier(id)}
-            onSaveDossier={handleSaveDossier}
-            isSignedIn={Boolean(user)}
-          />
+        {activeTab === 'render-studio' && (
+          <div className="h-[calc(100vh-110px)] w-full">
+            <RenderStudioApp />
+          </div>
+        )}
+
+        {activeTab === 'folio' && (
+          <div className="min-h-[calc(100vh-110px)] w-full">
+            <FolioApp isActive={true} />
+          </div>
         )}
 
         {activeTab === 'saved' && (

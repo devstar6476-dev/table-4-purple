@@ -20,7 +20,6 @@ interface BlueprintLabViewProps {
   onSelectDossier: (id: string) => void;
   onOpenUploadModal: () => void;
   onOpenPatentBrief: () => void;
-  onOpenStrategicMatrix: () => void;
   onPrototypeGenerated: (dossierId: string, imageDataUri: string) => void;
   requirePatentDiagrams: boolean;
   onToggleRequirePatentDiagrams: (next: boolean) => void;
@@ -35,7 +34,6 @@ export const BlueprintLabView: React.FC<BlueprintLabViewProps> = ({
   onSelectDossier,
   onOpenUploadModal,
   onOpenPatentBrief,
-  onOpenStrategicMatrix,
   onPrototypeGenerated,
   requirePatentDiagrams,
   onToggleRequirePatentDiagrams,
@@ -148,15 +146,6 @@ export const BlueprintLabView: React.FC<BlueprintLabViewProps> = ({
           >
             <Upload className="h-3.5 w-3.5" />
             Upload Patent Image
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenStrategicMatrix}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
-          >
-            Strategic &amp; Geopolitical Matrix
-            <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
