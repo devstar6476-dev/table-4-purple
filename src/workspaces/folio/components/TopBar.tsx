@@ -40,7 +40,7 @@ export function TopBar({
           onClick={() => onSelectView('dashboard')}
           className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          Folio &amp; Claim
+          Analytics &amp; Map
         </button>
 
         {/* Zone 2: Concise single-line text navigation links */}

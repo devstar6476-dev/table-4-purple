@@ -1,4 +1,4 @@
-import { publishActivePatent, useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
+import { consumePendingWorkspaceHandoff, publishActivePatent, subscribeWorkspaceHandoff, useWorkspaceGlobalSearch, type WorkspaceHandoffPayload } from '../../lib/workspaceBridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Undo2, X } from 'lucide-react';
 import BottomControlDock from './components/BottomControlDock';
@@ -55,6 +55,20 @@ export default function App({ isActive = true }: { isActive?: boolean } = {}) {
     setDrawerTab('search');
     setExternalSearch({ id: Date.now(), query: syncedQuery });
   });
+
+  useEffect(() => {
+    const applyHandoff = (payload: WorkspaceHandoffPayload) => {
+      if (payload.targetWorkspace !== 'render') return;
+      const term = payload.patentId || payload.title;
+      if (!term) return;
+      setDrawerOpen(true);
+      setDrawerTab('search');
+      setExternalSearch({ id: Date.now(), query: term });
+    };
+    const pending = consumePendingWorkspaceHandoff('render');
+    if (pending) applyHandoff(pending);
+    return subscribeWorkspaceHandoff(applyHandoff);
+  }, []);
 
   // Ms Fantastic commentary banner & live reconstruction status
   const [showQuoteBanner, setShowQuoteBanner] = useState<boolean>(true);

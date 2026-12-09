@@ -4,12 +4,14 @@ import {
   Box,
   Compass,
   FileSearch,
+  Home,
   Layers,
   LayoutDashboard,
   Search,
   ShieldCheck,
   X,
 } from 'lucide-react';
+import UnifiedHub from './components/UnifiedHub';
 import SafetyApp from './workspaces/safety/SafetyApp';
 import { ErrorBoundary as SafetyErrorBoundary } from './workspaces/safety/components/ErrorBoundary';
 import AgriqApp from './workspaces/agriq/AgriqApp';
@@ -24,58 +26,65 @@ import {
   dispatchWorkspaceHandoff,
   getLatestActivePatent,
   getLatestGlobalSearch,
-  subscribeActivePatent,
-  type ActivePatentContext,
   publishGlobalSearch,
+  subscribeActivePatent,
   subscribeGlobalSearch,
   subscribeWorkspaceHandoff,
+  type ActivePatentContext,
   type UnifiedWorkspaceId,
 } from './lib/workspaceBridge';
 
-export type WorkspaceId = UnifiedWorkspaceId;
+export type ViewTabId = 'hub' | UnifiedWorkspaceId;
 
-const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v2';
+const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v3';
 
-const WORKSPACES: {
-  id: WorkspaceId;
+const NAV_TABS: {
+  id: ViewTabId;
   label: string;
   subtitle: string;
   title: string;
 }[] = [
   {
+    id: 'hub',
+    label: 'Unified Hub',
+    subtitle: 'Search all engines together & jump to any module',
+    title: 'Team 4 Purple — Unified Patent Intelligence Platform',
+  },
+  {
     id: 'safety',
-    label: 'Safety Pattern Explorer',
+    label: 'Research & Briefings',
     subtitle: '4-Pool Discovery · Daily Watch · 3D CAD · PPTX',
-    title: 'Safety Pattern Explorer — Team 4 Purple',
+    title: 'Research & Briefings — Team 4 Purple',
   },
   {
     id: 'agriq',
-    label: 'AgriScope R&D',
+    label: '3D Blueprint & TRL',
     subtitle: '3D Blueprints · NASA TRL · PDF Patents · Strategy',
-    title: 'AgriScope R&D (CymruAgri) — Team 4 Purple',
+    title: '3D Blueprint & TRL — Team 4 Purple',
   },
   {
     id: 'patentledger',
-    label: 'PatentLedger',
+    label: 'Patent Registry',
     subtitle: 'National & Global Patent Offices · Timeline · Entities',
-    title: 'PatentLedger — Team 4 Purple',
+    title: 'Patent Registry — Team 4 Purple',
   },
   {
     id: 'render',
     label: '2D-to-3D Studio',
-    subtitle: 'Ms Fantastic · Multi-Sheet 2D-to-3D CAD · X-Ray',
-    title: 'Ms Fantastic 2D-to-3D Studio — Team 4 Purple',
+    subtitle: 'Multi-Sheet 2D-to-3D CAD · X-Ray · Exploded Assembly',
+    title: '2D-to-3D Studio — Team 4 Purple',
   },
   {
     id: 'folio',
-    label: 'Folio & Claim',
-    subtitle: 'Patent Dashboard · Map · Citations · Link Analysis',
-    title: 'Folio & Claim Dashboard — Team 4 Purple',
+    label: 'Analytics & Map',
+    subtitle: 'Geospatial Map · Citation Graph · Link Analysis · Compare',
+    title: 'Analytics & Map — Team 4 Purple',
   },
 ];
 
-function isValidWorkspace(value: string | null): value is WorkspaceId {
+function isValidTab(value: string | null): value is ViewTabId {
   return (
+    value === 'hub' ||
     value === 'safety' ||
     value === 'agriq' ||
     value === 'patentledger' ||
@@ -84,22 +93,22 @@ function isValidWorkspace(value: string | null): value is WorkspaceId {
   );
 }
 
-function getInitialWorkspace(): WorkspaceId {
-  if (typeof window === 'undefined') return 'safety';
+function getInitialTab(): ViewTabId {
+  if (typeof window === 'undefined') return 'hub';
   const params = new URLSearchParams(window.location.search);
   const fromQuery = params.get('workspace');
-  if (isValidWorkspace(fromQuery)) {
+  if (isValidTab(fromQuery)) {
     return fromQuery;
   }
   const stored = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
-  if (isValidWorkspace(stored)) {
+  if (isValidTab(stored)) {
     return stored;
   }
-  return 'safety';
+  return 'hub';
 }
 
 export default function App() {
-  const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceId>(getInitialWorkspace);
+  const [activeTab, setActiveTab] = useState<ViewTabId>(getInitialTab);
   const [handoffBanner, setHandoffBanner] = useState<string | null>(null);
   const [globalQueryInput, setGlobalQueryInput] = useState<string>(
     () => getLatestGlobalSearch()?.query ?? '',
@@ -110,32 +119,36 @@ export default function App() {
   const [activePatent, setActivePatent] = useState<ActivePatentContext | null>(
     () => getLatestActivePatent(),
   );
-  const [mountedWorkspaces, setMountedWorkspaces] = useState<Record<WorkspaceId, boolean>>(() => {
-    const initial = getInitialWorkspace();
-    return {
-      safety: initial === 'safety',
-      agriq: initial === 'agriq',
-      patentledger: initial === 'patentledger',
-      render: initial === 'render',
-      folio: initial === 'folio',
-    };
-  });
+  const [mountedWorkspaces, setMountedWorkspaces] = useState<Record<UnifiedWorkspaceId, boolean>>(
+    () => {
+      const initial = getInitialTab();
+      return {
+        safety: initial === 'safety',
+        agriq: initial === 'agriq',
+        patentledger: initial === 'patentledger',
+        render: initial === 'render',
+        folio: initial === 'folio',
+      };
+    },
+  );
 
   useEffect(() => {
-    setMountedWorkspaces((prev) =>
-      prev[activeWorkspace] ? prev : { ...prev, [activeWorkspace]: true },
-    );
-    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, activeWorkspace);
+    if (activeTab !== 'hub') {
+      setMountedWorkspaces((prev) =>
+        prev[activeTab] ? prev : { ...prev, [activeTab]: true },
+      );
+    }
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, activeTab);
 
     const url = new URL(window.location.href);
-    url.searchParams.set('workspace', activeWorkspace);
+    url.searchParams.set('workspace', activeTab);
     window.history.replaceState({}, '', url.toString());
 
-    const meta = WORKSPACES.find((w) => w.id === activeWorkspace);
+    const meta = NAV_TABS.find((w) => w.id === activeTab);
     if (meta) {
       document.title = meta.title;
     }
-  }, [activeWorkspace]);
+  }, [activeTab]);
 
   useEffect(() => {
     return subscribeActivePatent((ctx) => setActivePatent(ctx));
@@ -152,13 +165,13 @@ export default function App() {
   useEffect(() => {
     return subscribeWorkspaceHandoff((payload) => {
       setMountedWorkspaces((prev) => ({ ...prev, [payload.targetWorkspace]: true }));
-      setActiveWorkspace(payload.targetWorkspace);
+      setActiveTab(payload.targetWorkspace);
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       const subject =
         payload.patentId || payload.organisationName || payload.inventorName || 'Patent';
       const targetLabel =
-        WORKSPACES.find((w) => w.id === payload.targetWorkspace)?.label ??
+        NAV_TABS.find((w) => w.id === payload.targetWorkspace)?.label ??
         payload.targetWorkspace;
       setHandoffBanner(`${subject} → ${targetLabel}`);
     });
@@ -179,40 +192,47 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Unified Top-Level Workspace Switcher & Global Search Bar (h-11 / 44px) */}
+      {/* Unified Top-Level Navigation & Global Search Bar (h-11 / 44px) */}
       <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-5 no-print">
-        <div className="max-w-[1640px] h-full mx-auto flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-tight">
+        <div className="max-w-[1680px] h-full mx-auto flex items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('hub')}
+            className="flex items-center gap-2 shrink-0 cursor-pointer"
+            title="Return to Team 4 Purple Unified Hub"
+          >
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-tight hover:bg-purple-500/30 transition-colors">
               <Layers className="w-3.5 h-3.5 text-purple-300" />
               <span className="hidden sm:inline">Team 4 · Purple</span>
             </span>
-          </div>
+          </button>
 
           <div
             role="tablist"
-            aria-label="Select application workspace"
+            aria-label="Platform modules"
             className="flex items-center gap-1 bg-slate-800/90 p-1 rounded-lg border border-slate-700/80 overflow-x-auto"
           >
-            {WORKSPACES.map((ws) => {
-              const isActive = activeWorkspace === ws.id;
+            {NAV_TABS.map((ws) => {
+              const isActive = activeTab === ws.id;
               const Icon =
-                ws.id === 'safety'
-                  ? ShieldCheck
-                  : ws.id === 'agriq'
-                    ? Compass
-                    : ws.id === 'patentledger'
-                      ? FileSearch
-                      : ws.id === 'render'
-                        ? Box
-                        : LayoutDashboard;
+                ws.id === 'hub'
+                  ? Home
+                  : ws.id === 'safety'
+                    ? ShieldCheck
+                    : ws.id === 'agriq'
+                      ? Compass
+                      : ws.id === 'patentledger'
+                        ? FileSearch
+                        : ws.id === 'render'
+                          ? Box
+                          : LayoutDashboard;
               return (
                 <button
                   key={ws.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveWorkspace(ws.id)}
+                  onClick={() => setActiveTab(ws.id)}
                   title={`${ws.label} — ${ws.subtitle}`}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
                     isActive
@@ -227,31 +247,31 @@ export default function App() {
             })}
           </div>
 
-          {/* Unified Cross-Tab Search Input */}
+          {/* Unified Cross-Tab Patent Link + Global Search Input */}
           <div className="flex items-center gap-2 shrink-0">
-            {activePatent && activeWorkspace !== 'patentledger' ? (
+            {activePatent && activeTab !== 'patentledger' ? (
               <a
                 href={`?workspace=patentledger&patent=${encodeURIComponent(activePatent.patentId)}`}
                 onClick={(e) => {
                   e.preventDefault();
                   dispatchWorkspaceHandoff({
-                    sourceWorkspace: activeWorkspace,
+                    sourceWorkspace: activeTab === 'hub' ? 'safety' : activeTab,
                     targetWorkspace: 'patentledger',
                     patentId: activePatent.patentId,
                     title: activePatent.title,
                   });
                 }}
-                title={`Search ${activePatent.patentId} in PatentLedger`}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
+                title={`Trace ${activePatent.patentId} in Patent Registry`}
+                className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
               >
                 <FileSearch className="w-3 h-3 shrink-0" />
-                <span>PatentLedger: {activePatent.patentId}</span>
+                <span>Registry: {activePatent.patentId}</span>
                 <ArrowRight className="w-3 h-3 shrink-0" />
               </a>
             ) : null}
 
             {handoffBanner ? (
-              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-medium whitespace-nowrap">
+              <span className="hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-medium whitespace-nowrap">
                 <ArrowRight className="w-3 h-3" />
                 <span>{handoffBanner}</span>
               </span>
@@ -260,15 +280,15 @@ export default function App() {
             <form
               onSubmit={handleTopBarSearch}
               className="relative flex items-center"
-              title="Search once here or in any tab — automatically syncs across all 5 workspaces"
+              title="Search once here or in any module — syncs across the entire platform"
             >
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
               <input
                 type="text"
                 value={globalQueryInput}
                 onChange={(e) => setGlobalQueryInput(e.target.value)}
-                placeholder="Search all 5 tabs..."
-                className="w-36 sm:w-48 lg:w-56 pl-8 pr-7 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40"
+                placeholder="Search platform..."
+                className="w-32 sm:w-44 lg:w-52 pl-8 pr-7 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40"
               />
               {syncedQuery ? (
                 <button
@@ -281,29 +301,24 @@ export default function App() {
                 </button>
               ) : null}
             </form>
-            {syncedQuery ? (
-              <span
-                className="hidden 2xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-medium whitespace-nowrap"
-                title={`Synced across all 5 tabs: "${syncedQuery}"`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Synced
-              </span>
-            ) : null}
           </div>
         </div>
       </div>
 
-      {/* Workspace Containers */}
+      {/* Unified View Containers */}
       <div className="flex-1 flex flex-col">
+        <div className={activeTab === 'hub' ? 'block flex-1' : 'hidden'}>
+          <UnifiedHub onSelectWorkspace={(ws) => setActiveTab(ws)} />
+        </div>
+
         {mountedWorkspaces.safety && (
           <div
             className={
-              activeWorkspace === 'safety' ? 'workspace-safety block flex-1' : 'hidden'
+              activeTab === 'safety' ? 'workspace-safety block flex-1' : 'hidden'
             }
           >
             <SafetyErrorBoundary>
-              <SafetyApp isActive={activeWorkspace === 'safety'} />
+              <SafetyApp isActive={activeTab === 'safety'} />
             </SafetyErrorBoundary>
           </div>
         )}
@@ -311,11 +326,11 @@ export default function App() {
         {mountedWorkspaces.agriq && (
           <div
             className={
-              activeWorkspace === 'agriq' ? 'workspace-agriq block flex-1' : 'hidden'
+              activeTab === 'agriq' ? 'workspace-agriq block flex-1' : 'hidden'
             }
           >
             <AgriqErrorBoundary>
-              <AgriqApp isActive={activeWorkspace === 'agriq'} />
+              <AgriqApp isActive={activeTab === 'agriq'} />
             </AgriqErrorBoundary>
           </div>
         )}
@@ -323,13 +338,13 @@ export default function App() {
         {mountedWorkspaces.patentledger && (
           <div
             className={
-              activeWorkspace === 'patentledger'
+              activeTab === 'patentledger'
                 ? 'workspace-patentledger block flex-1'
                 : 'hidden'
             }
           >
             <PatentLedgerErrorBoundary>
-              <PatentLedgerApp isActive={activeWorkspace === 'patentledger'} />
+              <PatentLedgerApp isActive={activeTab === 'patentledger'} />
             </PatentLedgerErrorBoundary>
           </div>
         )}
@@ -337,13 +352,13 @@ export default function App() {
         {mountedWorkspaces.render && (
           <div
             className={
-              activeWorkspace === 'render'
+              activeTab === 'render'
                 ? 'workspace-render h-[calc(100vh-2.75rem)] w-full overflow-hidden'
                 : 'hidden'
             }
           >
             <SafetyErrorBoundary>
-              <RenderApp isActive={activeWorkspace === 'render'} />
+              <RenderApp isActive={activeTab === 'render'} />
             </SafetyErrorBoundary>
           </div>
         )}
@@ -351,11 +366,11 @@ export default function App() {
         {mountedWorkspaces.folio && (
           <div
             className={
-              activeWorkspace === 'folio' ? 'workspace-folio block flex-1' : 'hidden'
+              activeTab === 'folio' ? 'workspace-folio block flex-1' : 'hidden'
             }
           >
             <FolioErrorBoundary>
-              <FolioApp isActive={activeWorkspace === 'folio'} />
+              <FolioApp isActive={activeTab === 'folio'} />
             </FolioErrorBoundary>
           </div>
         )}

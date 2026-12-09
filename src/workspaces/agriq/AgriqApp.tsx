@@ -793,7 +793,7 @@ function WorkspaceApp({ isActive }: { isActive: boolean }) {
             onClick={() => setActiveTab('discovery')}
             className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            AgriScope R&amp;D
+            3D Blueprint &amp; TRL
           </button>
 
           {/* Zone 2: 5 Single-line Navigation Links */}
