@@ -1,3 +1,4 @@
+import { publishGlobalSearch, useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
@@ -93,7 +94,7 @@ function writeGuestLibrary(entries: PatentLibraryEntry[]): void {
   }
 }
 
-function WorkspaceApp() {
+function WorkspaceApp({ isActive }: { isActive: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -340,6 +341,7 @@ function WorkspaceApp() {
   const handleSearchSubmit = async (overrideQuery?: string) => {
     const activeQ = (overrideQuery ?? nlQuery).trim();
     if (!activeQ) return;
+    publishGlobalSearch(activeQ, 'folio');
     setIsSearching(true);
     setErrorBanner(null);
     setActiveView('discover');
@@ -352,6 +354,14 @@ function WorkspaceApp() {
       setIsSearching(false);
     }
   };
+
+  const searchSubmitRef = React.useRef(handleSearchSubmit);
+  searchSubmitRef.current = handleSearchSubmit;
+
+  useWorkspaceGlobalSearch('folio', isActive, (syncedQuery) => {
+    setNlQuery(syncedQuery);
+    void searchSubmitRef.current(syncedQuery);
+  });
 
   const handleUploadPdf = (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
@@ -1354,10 +1364,10 @@ function WorkspaceApp() {
   );
 }
 
-export default function App() {
+export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   return (
     <ErrorBoundary>
-      <WorkspaceApp />
+      <WorkspaceApp isActive={isActive} />
     </ErrorBoundary>
   );
 }

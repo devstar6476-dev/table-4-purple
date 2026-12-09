@@ -39,13 +39,15 @@ import {
 import {
   consumePendingWorkspaceHandoff,
   looksLikePatentId,
+  publishGlobalSearch,
   subscribeWorkspaceHandoff,
+  useWorkspaceGlobalSearch,
   type WorkspaceHandoffPayload,
 } from '../../lib/workspaceBridge';
 
 type WorkspaceTab = 'discovery' | 'patent' | 'blueprint' | 'strategic' | 'saved';
 
-function WorkspaceApp() {
+function WorkspaceApp({ isActive }: { isActive: boolean }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('discovery');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -325,6 +327,8 @@ function WorkspaceApp() {
   }, [guide.equipmentType, deviceTrl.equipmentName]);
 
   const handleRunDiscovery = async (customQuery: string) => {
+    const published = customQuery.trim() || guide.equipmentType.trim();
+    if (published) publishGlobalSearch(published, 'agriq');
     setIsSearching(true);
     setSearchError(null);
     try {
@@ -427,6 +431,7 @@ function WorkspaceApp() {
   };
 
   const handleLookupPatentByNumber = async (rawPatentNumber: string) => {
+    if (rawPatentNumber.trim()) publishGlobalSearch(rawPatentNumber.trim(), 'agriq');
     const trimmed = rawPatentNumber.trim();
     const lookupKey = normalizePatentKey(trimmed, '');
     const existing = lookupKey
@@ -492,6 +497,18 @@ function WorkspaceApp() {
     }
     return subscribeWorkspaceHandoff(applyHandoff);
   }, []);
+
+  const runDiscoveryRef = useRef(handleRunDiscovery);
+  runDiscoveryRef.current = handleRunDiscovery;
+
+  useWorkspaceGlobalSearch('agriq', isActive, (syncedQuery) => {
+    setActiveTab('discovery');
+    if (looksLikePatentId(syncedQuery)) {
+      void lookupPatentRef.current(syncedQuery);
+    } else {
+      void runDiscoveryRef.current(syncedQuery);
+    }
+  });
 
   const handleSubmitNewAudit = async (input: {
     title: string;
@@ -986,10 +1003,10 @@ function WorkspaceApp() {
   );
 }
 
-export default function App() {
+export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   return (
     <ErrorBoundary>
-      <WorkspaceApp />
+      <WorkspaceApp isActive={isActive} />
     </ErrorBoundary>
   );
 }

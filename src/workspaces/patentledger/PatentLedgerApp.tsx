@@ -28,7 +28,9 @@ import {
 import {
   consumePendingWorkspaceHandoff,
   looksLikePatentId,
+  publishGlobalSearch,
   subscribeWorkspaceHandoff,
+  useWorkspaceGlobalSearch,
   type WorkspaceHandoffPayload,
 } from "../../lib/workspaceBridge";
 import type {
@@ -63,7 +65,7 @@ const SAMPLE_QUERIES: Record<
   ],
 };
 
-export default function PatentLedgerApp() {
+export default function PatentLedgerApp({ isActive = true }: { isActive?: boolean } = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [queryMode, setQueryMode] = useState<QueryMode>("patent");
@@ -159,6 +161,7 @@ export default function PatentLedgerApp() {
       return;
     }
 
+    publishGlobalSearch(trimmed, 'patentledger');
     setError(null);
     setLoading(true);
     setInputFocused(false);
@@ -223,6 +226,14 @@ export default function PatentLedgerApp() {
     }
     return subscribeWorkspaceHandoff(applyHandoff);
   }, []);
+
+  useWorkspaceGlobalSearch("patentledger", isActive, (syncedQuery) => {
+    const mode: QueryMode = looksLikePatentId(syncedQuery) ? "patent" : "organisation";
+    setQueryMode(mode);
+    setJurisdictionFilter("ALL");
+    setPatentInput(syncedQuery);
+    void runAnalysisRef.current(syncedQuery, mode, "both", "ALL");
+  });
 
   const handleNewLookup = () => {
     inputRef.current?.focus();

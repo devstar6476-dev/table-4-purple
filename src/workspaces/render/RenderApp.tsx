@@ -1,3 +1,4 @@
+import { useWorkspaceGlobalSearch } from '../../lib/workspaceBridge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Undo2, X } from 'lucide-react';
 import BottomControlDock from './components/BottomControlDock';
@@ -20,7 +21,7 @@ import { rasterizeDrawingSheetToPng } from './utils/canvasRasterizer';
 
 type DrawerTab = 'search' | 'sheets' | 'components';
 
-export default function App() {
+export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const viewportRef = useRef<PatentViewport3DHandle | null>(null);
   const [assembly, setAssembly] = useState<PatentAssemblyModel>(CURATED_PATENT_VAULT[0]);
   const [previousAssemblyStack, setPreviousAssemblyStack] = useState<PatentAssemblyModel[]>([]);
@@ -41,6 +42,13 @@ export default function App() {
   // Slide-over studio drawer (closed by default so 3D viewport is 100% unobstructed)
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('search');
+  const [externalSearch, setExternalSearch] = useState<{ id: number; query: string } | null>(null);
+
+  useWorkspaceGlobalSearch('render', isActive, (syncedQuery) => {
+    setDrawerOpen(true);
+    setDrawerTab('search');
+    setExternalSearch({ id: Date.now(), query: syncedQuery });
+  });
 
   // Ms Fantastic commentary banner & live reconstruction status
   const [showQuoteBanner, setShowQuoteBanner] = useState<boolean>(true);
@@ -722,6 +730,7 @@ export default function App() {
             <div className="flex-1 overflow-y-auto px-4 pt-4">
               {drawerTab === 'search' && (
                 <PatentSearchPanel
+                  externalSearch={externalSearch}
                   vaultPatents={CURATED_PATENT_VAULT}
                   activePatentId={assembly.patentId}
                   isReconstructing={isReconstructing}

@@ -23,7 +23,9 @@ import {
   consumePendingWorkspaceHandoff,
   dispatchWorkspaceHandoff,
   looksLikePatentId,
+  publishGlobalSearch,
   subscribeWorkspaceHandoff,
+  useWorkspaceGlobalSearch,
   type WorkspaceHandoffPayload,
 } from '../../lib/workspaceBridge';
 import { TopBar, type AppView } from './components/TopBar';
@@ -172,7 +174,7 @@ function normalizeDedupKey(text: string): string {
     .trim();
 }
 
-export default function App() {
+export default function App({ isActive = true }: { isActive?: boolean } = {}) {
   const [activeView, setActiveView] = useState<AppView>('explore');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -436,6 +438,7 @@ export default function App() {
     setCandidatesCollapsed(false);
     setActiveView('explore');
     setLastDiscoverQuery(activeQuery);
+    publishGlobalSearch(activeQuery, 'safety');
 
     try {
       const resp = await fetch('/api/safety/research/patent-lookup', {
@@ -496,6 +499,7 @@ export default function App() {
     setCandidatesCollapsed(false);
     setActiveView('explore');
     setLastDiscoverQuery(effectiveQuery);
+    if (activeQuery) publishGlobalSearch(activeQuery, 'safety');
 
     try {
       const resp = await fetch('/api/safety/research/discover', {
@@ -553,6 +557,15 @@ export default function App() {
     }
     return subscribeWorkspaceHandoff(applyHandoff);
   }, []);
+
+  useWorkspaceGlobalSearch('safety', isActive, (syncedQuery) => {
+    setQuery(syncedQuery);
+    if (looksLikePatentId(syncedQuery)) {
+      void directLookupRef.current(syncedQuery, false);
+    } else {
+      void discoverRef.current(syncedQuery);
+    }
+  });
 
   const handleLoadMoreDiscover = async () => {
     if (isDiscovering || isLoadingMoreDiscover || candidates.length === 0) return;

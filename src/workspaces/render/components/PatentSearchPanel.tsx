@@ -1,4 +1,5 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { publishGlobalSearch } from '../../../lib/workspaceBridge';
 import {
   ArrowUpRight,
   Box,
@@ -11,6 +12,7 @@ import {
 import type { PatentAssemblyModel, PatentSearchResult } from '../types/patent';
 
 interface PatentSearchPanelProps {
+  externalSearch?: { id: number; query: string } | null;
   vaultPatents: PatentAssemblyModel[];
   activePatentId: string;
   isReconstructing: boolean;
@@ -26,6 +28,7 @@ interface PatentSearchPanelProps {
 const QUICK_SEARCH_TERMS = ['planetary gearbox', 'turbofan engine', 'watch escapement', 'hydraulic valve'];
 
 export default function PatentSearchPanel({
+  externalSearch,
   vaultPatents,
   activePatentId,
   isReconstructing,
@@ -54,6 +57,7 @@ export default function PatentSearchPanel({
     }
     setValidationError(null);
     setSearchError(null);
+    publishGlobalSearch(trimmed, 'render');
     setIsSearching(true);
     setHasSearched(true);
 
@@ -71,6 +75,15 @@ export default function PatentSearchPanel({
       setIsSearching(false);
     }
   };
+
+  const lastExternalIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!externalSearch || !externalSearch.query.trim()) return;
+    if (externalSearch.id === lastExternalIdRef.current) return;
+    lastExternalIdRef.current = externalSearch.id;
+    setQuery(externalSearch.query);
+    void runSearch(externalSearch.query);
+  }, [externalSearch]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

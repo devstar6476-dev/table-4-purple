@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Box,
@@ -6,7 +6,9 @@ import {
   FileSearch,
   Layers,
   LayoutDashboard,
+  Search,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import SafetyApp from './workspaces/safety/SafetyApp';
 import { ErrorBoundary as SafetyErrorBoundary } from './workspaces/safety/components/ErrorBoundary';
@@ -18,6 +20,10 @@ import RenderApp from './workspaces/render/RenderApp';
 import FolioApp from './workspaces/folio/FolioApp';
 import { ErrorBoundary as FolioErrorBoundary } from './workspaces/folio/components/ErrorBoundary';
 import {
+  clearGlobalSearch,
+  getLatestGlobalSearch,
+  publishGlobalSearch,
+  subscribeGlobalSearch,
   subscribeWorkspaceHandoff,
   type UnifiedWorkspaceId,
 } from './lib/workspaceBridge';
@@ -91,6 +97,12 @@ function getInitialWorkspace(): WorkspaceId {
 export default function App() {
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceId>(getInitialWorkspace);
   const [handoffBanner, setHandoffBanner] = useState<string | null>(null);
+  const [globalQueryInput, setGlobalQueryInput] = useState<string>(
+    () => getLatestGlobalSearch()?.query ?? '',
+  );
+  const [syncedQuery, setSyncedQuery] = useState<string>(
+    () => getLatestGlobalSearch()?.query ?? '',
+  );
   const [mountedWorkspaces, setMountedWorkspaces] = useState<Record<WorkspaceId, boolean>>(() => {
     const initial = getInitialWorkspace();
     return {
@@ -119,6 +131,14 @@ export default function App() {
   }, [activeWorkspace]);
 
   useEffect(() => {
+    return subscribeGlobalSearch((payload) => {
+      const next = payload?.query ?? '';
+      setSyncedQuery(next);
+      setGlobalQueryInput(next);
+    });
+  }, []);
+
+  useEffect(() => {
     return subscribeWorkspaceHandoff((payload) => {
       setMountedWorkspaces((prev) => ({ ...prev, [payload.targetWorkspace]: true }));
       setActiveWorkspace(payload.targetWorkspace);
@@ -139,15 +159,22 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [handoffBanner]);
 
+  const handleTopBarSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = globalQueryInput.trim();
+    if (!trimmed) return;
+    publishGlobalSearch(trimmed, 'topbar');
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Unified Top-Level Workspace Switcher Bar (h-11 / 44px) */}
+      {/* Unified Top-Level Workspace Switcher & Global Search Bar (h-11 / 44px) */}
       <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-5 no-print">
-        <div className="max-w-[1600px] h-full mx-auto flex items-center justify-between gap-3">
+        <div className="max-w-[1640px] h-full mx-auto flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-tight">
               <Layers className="w-3.5 h-3.5 text-purple-300" />
-              <span>Team 4 · Purple</span>
+              <span className="hidden sm:inline">Team 4 · Purple</span>
             </span>
           </div>
 
@@ -189,15 +216,48 @@ export default function App() {
             })}
           </div>
 
-          <div className="hidden xl:flex items-center text-[11px] text-slate-400 shrink-0">
+          {/* Unified Cross-Tab Search Input */}
+          <div className="flex items-center gap-2 shrink-0">
             {handoffBanner ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 font-medium">
+              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-medium whitespace-nowrap">
                 <ArrowRight className="w-3 h-3" />
                 <span>{handoffBanner}</span>
               </span>
-            ) : (
-              <span>5-Workspace Unified Suite</span>
-            )}
+            ) : null}
+
+            <form
+              onSubmit={handleTopBarSearch}
+              className="relative flex items-center"
+              title="Search once here or in any tab — automatically syncs across all 5 workspaces"
+            >
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={globalQueryInput}
+                onChange={(e) => setGlobalQueryInput(e.target.value)}
+                placeholder="Search all 5 tabs..."
+                className="w-36 sm:w-48 lg:w-56 pl-8 pr-7 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40"
+              />
+              {syncedQuery ? (
+                <button
+                  type="button"
+                  onClick={() => clearGlobalSearch()}
+                  title="Clear synced search"
+                  className="absolute right-1.5 p-0.5 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              ) : null}
+            </form>
+            {syncedQuery ? (
+              <span
+                className="hidden 2xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-medium whitespace-nowrap"
+                title={`Synced across all 5 tabs: "${syncedQuery}"`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Synced
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -211,7 +271,7 @@ export default function App() {
             }
           >
             <SafetyErrorBoundary>
-              <SafetyApp />
+              <SafetyApp isActive={activeWorkspace === 'safety'} />
             </SafetyErrorBoundary>
           </div>
         )}
@@ -223,7 +283,7 @@ export default function App() {
             }
           >
             <AgriqErrorBoundary>
-              <AgriqApp />
+              <AgriqApp isActive={activeWorkspace === 'agriq'} />
             </AgriqErrorBoundary>
           </div>
         )}
@@ -237,7 +297,7 @@ export default function App() {
             }
           >
             <PatentLedgerErrorBoundary>
-              <PatentLedgerApp />
+              <PatentLedgerApp isActive={activeWorkspace === 'patentledger'} />
             </PatentLedgerErrorBoundary>
           </div>
         )}
@@ -251,7 +311,7 @@ export default function App() {
             }
           >
             <SafetyErrorBoundary>
-              <RenderApp />
+              <RenderApp isActive={activeWorkspace === 'render'} />
             </SafetyErrorBoundary>
           </div>
         )}
@@ -263,7 +323,7 @@ export default function App() {
             }
           >
             <FolioErrorBoundary>
-              <FolioApp />
+              <FolioApp isActive={activeWorkspace === 'folio'} />
             </FolioErrorBoundary>
           </div>
         )}
