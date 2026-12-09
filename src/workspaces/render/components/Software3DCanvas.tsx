@@ -332,10 +332,8 @@ export default function Software3DCanvas({
           const index = geo.getIndex();
           const worldMat = mesh.matrixWorld;
           const triCount = index ? Math.floor(index.count / 3) : Math.floor(posAttr.count / 3);
-          // Cap per-mesh triangle budget gently for smooth 60fps software interaction
-          const stride = triCount > 1200 ? Math.ceil(triCount / 1200) : 1;
 
-          for (let t = 0; t < triCount; t += stride) {
+          for (let t = 0; t < triCount; t += 1) {
             const i0 = index ? index.getX(t * 3) : t * 3;
             const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
             const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
