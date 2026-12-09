@@ -1,4 +1,4 @@
-export type UnifiedWorkspaceId = 'safety' | 'agriq' | 'patentledger';
+export type UnifiedWorkspaceId = 'safety' | 'agriq' | 'patentledger' | 'render' | 'folio';
 
 export interface WorkspaceHandoffPayload {
   id: string;

@@ -1,11 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Compass, FileSearch, Layers, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Box,
+  Compass,
+  FileSearch,
+  Layers,
+  LayoutDashboard,
+  ShieldCheck,
+} from 'lucide-react';
 import SafetyApp from './workspaces/safety/SafetyApp';
 import { ErrorBoundary as SafetyErrorBoundary } from './workspaces/safety/components/ErrorBoundary';
 import AgriqApp from './workspaces/agriq/AgriqApp';
 import { ErrorBoundary as AgriqErrorBoundary } from './workspaces/agriq/components/ErrorBoundary';
 import PatentLedgerApp from './workspaces/patentledger/PatentLedgerApp';
 import { ErrorBoundary as PatentLedgerErrorBoundary } from './workspaces/patentledger/components/ErrorBoundary';
+import RenderApp from './workspaces/render/RenderApp';
+import FolioApp from './workspaces/folio/FolioApp';
+import { ErrorBoundary as FolioErrorBoundary } from './workspaces/folio/components/ErrorBoundary';
 import {
   subscribeWorkspaceHandoff,
   type UnifiedWorkspaceId,
@@ -13,7 +24,7 @@ import {
 
 export type WorkspaceId = UnifiedWorkspaceId;
 
-const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v1';
+const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v2';
 
 const WORKSPACES: {
   id: WorkspaceId;
@@ -29,20 +40,38 @@ const WORKSPACES: {
   },
   {
     id: 'agriq',
-    label: 'AgriScope R&D (CymruAgri)',
+    label: 'AgriScope R&D',
     subtitle: '3D Blueprints · NASA TRL · PDF Patents · Strategy',
     title: 'AgriScope R&D (CymruAgri) — Team 4 Purple',
   },
   {
     id: 'patentledger',
     label: 'PatentLedger',
-    subtitle: 'National Offices · Coherence · Timeline · Aliases',
+    subtitle: 'National & Global Patent Offices · Timeline · Entities',
     title: 'PatentLedger — Team 4 Purple',
+  },
+  {
+    id: 'render',
+    label: '2D-to-3D Studio',
+    subtitle: 'Ms Fantastic · Multi-Sheet 2D-to-3D CAD · X-Ray',
+    title: 'Ms Fantastic 2D-to-3D Studio — Team 4 Purple',
+  },
+  {
+    id: 'folio',
+    label: 'Folio & Claim',
+    subtitle: 'Patent Dashboard · Map · Citations · Link Analysis',
+    title: 'Folio & Claim Dashboard — Team 4 Purple',
   },
 ];
 
 function isValidWorkspace(value: string | null): value is WorkspaceId {
-  return value === 'safety' || value === 'agriq' || value === 'patentledger';
+  return (
+    value === 'safety' ||
+    value === 'agriq' ||
+    value === 'patentledger' ||
+    value === 'render' ||
+    value === 'folio'
+  );
 }
 
 function getInitialWorkspace(): WorkspaceId {
@@ -68,6 +97,8 @@ export default function App() {
       safety: initial === 'safety',
       agriq: initial === 'agriq',
       patentledger: initial === 'patentledger',
+      render: initial === 'render',
+      folio: initial === 'folio',
     };
   });
 
@@ -111,15 +142,12 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Unified Top-Level Workspace Switcher Bar (h-11 / 44px) */}
-      <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 no-print">
-        <div className="max-w-[1440px] h-full mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 shrink-0">
+      <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-5 no-print">
+        <div className="max-w-[1600px] h-full mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-tight">
               <Layers className="w-3.5 h-3.5 text-purple-300" />
               <span>Team 4 · Purple</span>
-            </span>
-            <span className="hidden lg:inline text-xs text-slate-400">
-              Unified Patent &amp; R&amp;D Suite
             </span>
           </div>
 
@@ -135,7 +163,11 @@ export default function App() {
                   ? ShieldCheck
                   : ws.id === 'agriq'
                     ? Compass
-                    : FileSearch;
+                    : ws.id === 'patentledger'
+                      ? FileSearch
+                      : ws.id === 'render'
+                        ? Box
+                        : LayoutDashboard;
               return (
                 <button
                   key={ws.id}
@@ -144,7 +176,7 @@ export default function App() {
                   aria-selected={isActive}
                   onClick={() => setActiveWorkspace(ws.id)}
                   title={`${ws.label} — ${ws.subtitle}`}
-                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
@@ -152,26 +184,19 @@ export default function App() {
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{ws.label}</span>
-                  <span
-                    className={`hidden 2xl:inline text-[11px] ${
-                      isActive ? 'text-blue-100' : 'text-slate-400'
-                    }`}
-                  >
-                    · {ws.subtitle}
-                  </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="hidden sm:flex items-center text-[11px] text-slate-400 shrink-0">
+          <div className="hidden xl:flex items-center text-[11px] text-slate-400 shrink-0">
             {handoffBanner ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 font-medium">
                 <ArrowRight className="w-3 h-3" />
                 <span>{handoffBanner}</span>
               </span>
             ) : (
-              <span>Connected 3-workspace pipeline</span>
+              <span>5-Workspace Unified Suite</span>
             )}
           </div>
         </div>
@@ -214,6 +239,32 @@ export default function App() {
             <PatentLedgerErrorBoundary>
               <PatentLedgerApp />
             </PatentLedgerErrorBoundary>
+          </div>
+        )}
+
+        {mountedWorkspaces.render && (
+          <div
+            className={
+              activeWorkspace === 'render'
+                ? 'workspace-render h-[calc(100vh-2.75rem)] w-full overflow-hidden'
+                : 'hidden'
+            }
+          >
+            <SafetyErrorBoundary>
+              <RenderApp />
+            </SafetyErrorBoundary>
+          </div>
+        )}
+
+        {mountedWorkspaces.folio && (
+          <div
+            className={
+              activeWorkspace === 'folio' ? 'workspace-folio block flex-1' : 'hidden'
+            }
+          >
+            <FolioErrorBoundary>
+              <FolioApp />
+            </FolioErrorBoundary>
           </div>
         )}
       </div>
