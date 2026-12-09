@@ -14,6 +14,9 @@ import {
 } from '../utils/assemblyMath';
 import { buildPartGroup, type BuiltPartNodes } from '../three/geometryFactory';
 import { createStudioMaterialSet, type StudioMaterialSet } from '../three/materialLibrary';
+import PatentViewportCanvasFallback, {
+  type PatentViewportCanvasFallbackHandle,
+} from './PatentViewportCanvasFallback';
 
 export interface PatentViewport3DHandle {
   captureSnapshot: () => string | null;
@@ -86,6 +89,7 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
     ref
   ) {
     const canvasMountRef = useRef<HTMLDivElement | null>(null);
+    const fallbackRef = useRef<PatentViewportCanvasFallbackHandle | null>(null);
     const [webglError, setWebglError] = useState<string | null>(null);
 
     // Store reactive state in refs so WebGLRenderer mounts exactly once
@@ -123,7 +127,10 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
     useImperativeHandle(
       ref,
       () => ({
-        captureSnapshot: () => engineRef.current?.captureSnapshot() ?? null,
+        captureSnapshot: () =>
+          engineRef.current?.captureSnapshot() ??
+          fallbackRef.current?.captureSnapshot() ??
+          null,
       }),
       []
     );
@@ -790,13 +797,20 @@ const PatentViewport3D = forwardRef<PatentViewport3DHandle, PatentViewport3DProp
       <div ref={canvasMountRef} className="absolute inset-0" />
 
       {webglError && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-100 p-6">
-          <div className="max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-            <h2 className="font-display text-lg font-semibold text-slate-900">
-              3D Viewport Unavailable
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">{webglError}</p>
-          </div>
+        <div className="absolute inset-0 z-20">
+          <PatentViewportCanvasFallback
+            ref={fallbackRef}
+            assembly={assembly}
+            viewMode={viewMode}
+            xrayOpacity={xrayOpacity}
+            explodeAmount={explodeAmount}
+            selectedPartId={selectedPartId}
+            isolatedMaterial={isolatedMaterial}
+            hiddenPartIds={hiddenPartIds}
+            darkBackdrop={darkBackdrop}
+            cameraPresetRequest={cameraPresetRequest}
+            onSelectPart={onSelectPart}
+          />
         </div>
       )}
     </div>
