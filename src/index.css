@@ -32,6 +32,20 @@
   font-family: var(--font-sans);
 }
 
+.workspace-patentledger {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
+}
+
+@media print {
+  .no-print,
+  .workspace-patentledger header {
+    display: none !important;
+  }
+}
+
 .blueprint-grid {
   background-color: #f8fafc;
   background-image:

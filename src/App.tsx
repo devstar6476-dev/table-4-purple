@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Layers, ShieldCheck } from 'lucide-react';
+import { Compass, FileSearch, Layers, ShieldCheck } from 'lucide-react';
 import SafetyApp from './workspaces/safety/SafetyApp';
 import { ErrorBoundary as SafetyErrorBoundary } from './workspaces/safety/components/ErrorBoundary';
 import AgriqApp from './workspaces/agriq/AgriqApp';
 import { ErrorBoundary as AgriqErrorBoundary } from './workspaces/agriq/components/ErrorBoundary';
+import PatentLedgerApp from './workspaces/patentledger/PatentLedgerApp';
+import { ErrorBoundary as PatentLedgerErrorBoundary } from './workspaces/patentledger/components/ErrorBoundary';
 
-export type WorkspaceId = 'safety' | 'agriq';
+export type WorkspaceId = 'safety' | 'agriq' | 'patentledger';
 
 const WORKSPACE_STORAGE_KEY = 'team4_purple_active_workspace_v1';
 
@@ -27,17 +29,27 @@ const WORKSPACES: {
     subtitle: '3D Blueprints · NASA TRL · PDF Patents · Strategy',
     title: 'AgriScope R&D (CymruAgri) — Team 4 Purple',
   },
+  {
+    id: 'patentledger',
+    label: 'PatentLedger',
+    subtitle: 'National Offices · Coherence · Timeline · Aliases',
+    title: 'PatentLedger — Team 4 Purple',
+  },
 ];
+
+function isValidWorkspace(value: string | null): value is WorkspaceId {
+  return value === 'safety' || value === 'agriq' || value === 'patentledger';
+}
 
 function getInitialWorkspace(): WorkspaceId {
   if (typeof window === 'undefined') return 'safety';
   const params = new URLSearchParams(window.location.search);
   const fromQuery = params.get('workspace');
-  if (fromQuery === 'safety' || fromQuery === 'agriq') {
+  if (isValidWorkspace(fromQuery)) {
     return fromQuery;
   }
   const stored = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
-  if (stored === 'safety' || stored === 'agriq') {
+  if (isValidWorkspace(stored)) {
     return stored;
   }
   return 'safety';
@@ -50,6 +62,7 @@ export default function App() {
     return {
       safety: initial === 'safety',
       agriq: initial === 'agriq',
+      patentledger: initial === 'patentledger',
     };
   });
 
@@ -72,7 +85,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Unified Top-Level Workspace Switcher Bar (h-11 / 44px) */}
-      <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6">
+      <div className="sticky top-0 z-40 h-11 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 no-print">
         <div className="max-w-[1440px] h-full mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/30 text-purple-200 text-xs font-semibold tracking-tight">
@@ -91,7 +104,12 @@ export default function App() {
           >
             {WORKSPACES.map((ws) => {
               const isActive = activeWorkspace === ws.id;
-              const Icon = ws.id === 'safety' ? ShieldCheck : Compass;
+              const Icon =
+                ws.id === 'safety'
+                  ? ShieldCheck
+                  : ws.id === 'agriq'
+                    ? Compass
+                    : FileSearch;
               return (
                 <button
                   key={ws.id}
@@ -109,7 +127,7 @@ export default function App() {
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{ws.label}</span>
                   <span
-                    className={`hidden xl:inline text-[11px] ${
+                    className={`hidden 2xl:inline text-[11px] ${
                       isActive ? 'text-blue-100' : 'text-slate-400'
                     }`}
                   >
@@ -149,6 +167,20 @@ export default function App() {
             <AgriqErrorBoundary>
               <AgriqApp />
             </AgriqErrorBoundary>
+          </div>
+        )}
+
+        {mountedWorkspaces.patentledger && (
+          <div
+            className={
+              activeWorkspace === 'patentledger'
+                ? 'workspace-patentledger block flex-1'
+                : 'hidden'
+            }
+          >
+            <PatentLedgerErrorBoundary>
+              <PatentLedgerApp />
+            </PatentLedgerErrorBoundary>
           </div>
         )}
       </div>

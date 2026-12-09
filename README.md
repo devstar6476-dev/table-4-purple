@@ -1,6 +1,6 @@
 # Team 4 Purple — Unified Patent & R&D Intelligence Suite
 
-Unified full-stack application combining our two hackathon PR workspaces into a single Express + Vite + React 19 + Three.js application with a top-level workspace switcher:
+Unified full-stack application combining our three hackathon PR workspaces into a single Express + Vite + React 19 + Three.js application with a top-level workspace switcher:
 
 1. **Safety Pattern Explorer** (`?workspace=safety`)
    - 4-pool parallel global patent & open-literature discovery
@@ -13,6 +13,12 @@ Unified full-stack application combining our two hackathon PR workspaces into a 
    - Interactive **3D Annotated Blueprint Lab** & AI photorealistic prototype rendering
    - Official **NASA TRL (1–9)** readiness grading & inline PDF patent viewer
    - Competitive intelligence & geopolitical risk strategic matrix
+
+3. **PatentLedger** (`?workspace=patentledger`)
+   - Multi-registry national & international patent portfolio search across **UK IPO (`GB`), USPTO (`US`), EPO Espacenet (`EP`), WIPO PATENTSCOPE (`WO`), JPO, DPMA, CNIPA, CIPO, IP Australia**, and **Google Cloud BigQuery (`patents-public-data`)**
+   - Technological portfolio coherence assessment & chronological submission timeline plot
+   - Cross-border corporate alias, subsidiary & inventor name variant resolution
+   - Direct official patent office deep-links & CSV/print report export
 
 ---
 

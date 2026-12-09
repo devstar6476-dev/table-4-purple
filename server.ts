@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { agriqRouter } from './server/agriqRoutes';
+import { patentLedgerRouter } from './server/patentLedgerRoutes';
 import { safetyRouter } from './server/safetyRoutes';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,13 +19,14 @@ app.use(express.json({ limit: '12mb' }));
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
-    workspaces: ['safety-pattern-explorer', 'agriscope-rd'],
+    workspaces: ['safety-pattern-explorer', 'agriscope-rd', 'patentledger'],
   });
 });
 
 // Namespaced API routers for each workspace
 app.use('/api/safety', safetyRouter);
 app.use('/api/agriq', agriqRouter);
+app.use('/api/patentledger', patentLedgerRouter);
 
 // Backward-compatible proxy redirects for any previously saved Firestore dossiers
 app.get('/api/research/patent-image', (req: Request, res: Response) => {
