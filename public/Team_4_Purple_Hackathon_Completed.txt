@@ -1,0 +1,66 @@
+Day 1. 10X Thinking - Vision
+Team Name: Team 4 - Purple
+This Form MUST NOT contain OFFICIAL SENSITIVE or Above
+
+Problem Area. Identify a significant problem area within your organisation. No solution expected.
+Across the MOD—spanning safety, engineering, survivability, science, and capability teams—staff spend disproportionate time manually searching fragmented global sources (patent offices, academic journals, defence publications, and industry R&D) to track emerging technology and verify whether existing designs are safe and viable. Critical engineering details are routinely locked inside dense patent legalese, complex equations, or technical plates, while key parameters (tolerances, material limits, test conditions) are omitted or dispersed across multiple records. Because teams must repeat these searches manually, new breakthroughs and updates that close known knowledge gaps are easily missed, and turning findings into clear, decision-ready briefings for non-specialist stakeholders takes days rather than minutes.
+
+Vision. How could frontier AI solve the problem? What does a transformed approach look like?
+Frontier multimodal AI transforms open-source horizon scanning from reactive manual searching into an always-on, autonomous research intelligence capability for any MOD domain. Instead of staff spending hours trawling websites and decoding technical filings, personalised AI research agents continuously sweep global patent databases, open academic literature, allied defence releases, and industry news every day—proactively alerting each individual user when new developments emerge or when newly published evidence helps close an open knowledge gap. Complex patents and papers are automatically translated into plain English at multiple technical depths, paired with genuine original patent drawings, vision-matched interactive 3D CAD reconstructions, interactive equation decoders, and ready-to-present briefing packs—while maintaining strict source honesty (never fabricating patents or crossing classification boundaries).
+
+This Form MUST NOT contain OFFICIAL SENSITIVE or Above
+
+--------------------------------------------------------------------------------
+
+Day 1. Solution Considerations
+This Form MUST NOT contain OFFICIAL SENSITIVE or Above
+
+User / Organisational Need. "What are the needs / requirements of the user and organisation?"
+- MOD-Wide Applicability: A flexible research workbench usable across any MOD discipline—not limited to health and safety—allowing every user to tailor research to their specific role, domain, and technical focus.
+- Hands-Free Daily Monitoring: Individual users need personalised daily briefing channels so autonomous agents continuously scan the global internet for new releases and gap-filling updates without manual searching.
+- Plain-Language & Visual Understanding: Non-specialists and engineers alike need dense patents, drawings, and mathematical papers turned into clear explanations, honest gap assessments, and accurate visual models they can inspect interactively.
+- Strict Integrity & Safe Boundaries: Outputs must be grounded in real, citable open-source records, explicitly flag when no patent exists (never inventing one), highlight omitted parameters, and operate strictly within public / unclassified-to-open-record boundaries.
+
+Benefit. "How will the solution benefit the users and organisation?"
+- Major Time Savings: Compresses days of manual multi-database searching, cross-referencing, diagram interpretation, and slide creation into minutes.
+- Proactive Gap Closure: Daily automated sweeps continuously watch a team's saved "missing pieces" and alert users the moment new open-source literature or standards help bridge a gap.
+- Faster, Clearer Decisions: Multi-level summaries, side-by-side original patent plate comparisons, interactive 3D models, and customisable grading rubrics let mixed technical and leadership audiences evaluate options rapidly.
+- Practical Innovation Without Guesswork: Surfaces concrete, testable safety and engineering improvements grounded in visible patents or simplified mechanisms, complete with clear verification requirements.
+
+Opportunity. "What opportunities are there to address these needs?"
+- Combine live global web grounding across four parallel open-source pools (Global Patents, Academic & Preprints, Defence & Government, Industry & Tech R&D) so no single source silo is missed.
+- Leverage frontier vision-capable AI to read official patent drawing plates directly and reconstruct matching parametric 3D CAD models, enabling side-by-side visual verification and cross-section inspection in a standard browser.
+- Embed structured human-in-the-loop controls (custom scoring rubrics, user overrides, and explicit verification flags) so AI accelerates human judgement rather than replacing engineering assurance.
+
+This Form MUST NOT contain OFFICIAL SENSITIVE or Above
+
+--------------------------------------------------------------------------------
+
+Day 2. Solution Overview
+This Form MUST NOT contain OFFICIAL SENSITIVE or Above
+
+Solution. "Briefly describe the concept you have built during the Hackathon"
+During the Hackathon, we built Safety Pattern Explorer, a MOD-wide open-source research, patent-intelligence, and 3D visualisation workbench. Users can run deep 4-pool parallel global searches (returning 12–20+ deduplicated results per sweep with precision filters and Load More), or configure personalised Daily Watch channels where an autonomous agent runs daily sweeps across their chosen MOD domains to deliver prioritised briefings and gap-closure alerts. Selecting any finding generates a cited dossier with three reading levels (Everyday, Maker, Deep Research), honest patent-verification status, suggested improvements on visible patents or simplified patterns, an interactive equation decoder, genuine official patent drawing sheets, a vision-matched parametric 3D CAD studio (with side-by-side original plate comparison, X/Y/Z cross-section slicing, exploded views, part hide/isolate, and .GLB/.PNG export), a custom grading rubric, and one-click PowerPoint (.pptx) briefing deck export.
+
+Value. "What value does it provide? I.e. save time, increase decision making, tempo, operational effectiveness, etc.?"
+- Saves Time: Cuts literature/patent trawling, gap tracking, and briefing-deck preparation from days to minutes per topic.
+- Increases Decision-Making Quality & Tempo: Delivers daily, prioritised briefings (Immediate Review, Monitor, Background) directly to individual roles, backed by transparent citations, explicit knowledge-gap flags, and consistent rubric scoring.
+- Boosts Operational & Safety Effectiveness: Helps safety and capability teams spot emerging hazards, protective mechanisms, and engineering improvements earlier across global patent, academic, allied defence, and commercial R&D ecosystems.
+
+Feasibility. "How will it work? Data, process, people etc."
+- Data: Strictly open-source, publicly released information across four parallel pools: global patent offices (USPTO, WIPO, Espacenet, UKIPO), open academic repositories (arXiv, IEEE, open journals), public defence/government releases (MOD, Dstl, NATO, DARPA, public standards), and global industry R&D news—plus official patent drawing sheets fetched via an allowlisted server proxy.
+- Process: A modern full-stack web application (React, TypeScript, Three.js, Node/Express) orchestrating live web-grounded parallel discovery, multimodal vision-to-3D CAD synthesis, and persistent cloud storage for saved dossiers, custom daily channels, and historical briefings.
+- People: Designed for immediate self-service use by MOD safety officers, engineers, analysts, and programme leads with zero specialist CAD or AI prompting skills required; domain specialists remain the final authority for technical verification and trials.
+
+Desirability. "How will it be desirable to its target users?"
+- Built Around Each Individual User: Every user can define their own custom daily briefing channels, domains, keywords, and evaluation rubric rather than receiving generic one-size-fits-all reports.
+- Accessible & Visually Compelling: Switches seamlessly from plain everyday English to deep engineering detail, lets users visually compare genuine patent plates directly beside an interactive 3D CAD cutaway, and exports clean PowerPoint decks in one click.
+- Trustworthy by Design: Never fabricates patents, clearly marks omitted or unverified parameters in amber, links every claim back to live public sources, and states what real-world testing is still needed.
+
+Viability. "What needs to be true for this work in MOD. Policy blockers, ethical risks, legal etc."
+- Security & Classification Governance: Must enforce strict policy and technical guardrails ensuring users never input classified or sensitive operational data into open/public AI endpoints; for broader MOD adoption, hosting within an accredited MOD cloud environment (e.g., Defence Digital / OFFICIAL-tier hosting) with SSO and audit logging is required.
+- Information Assurance & AI Ethics: Clear human-in-the-loop assurance policy confirming AI-generated summaries, 3D reconstructions, and improvement concepts are decision-support aids—never substitutes for formal safety cases, Defence Standards compliance, or physical qualification testing.
+- Legal & Intellectual Property: Patent search and visual reconstruction rely strictly on publicly published patent records and open literature; any engineering improvements taken toward prototyping or procurement must undergo standard MOD IP/freedom-to-operate review.
+- Accreditation & Sustainability: Requires JSP / Defence Digital AI assurance alignment, controlled API cost budgeting for scheduled daily sweeps, and standard DPIA/cyber accreditation prior to scaling beyond hackathon prototype.
+
+This Form MUST NOT contain OFFICIAL SENSITIVE or Above
